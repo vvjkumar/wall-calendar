@@ -1,0 +1,1298 @@
+/* vdesign round 4 kit: components.
+   Flat planes of tone. No blurry shadows: depth is a step in lightness. Floating layers get a strong edge.
+   Shape: controls are pills, inputs 14px, cards 22px. */
+
+/* ───────── Base ───────── */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--background); color: var(--foreground);
+  font-family: var(--font-sans); font-size: 15px; line-height: 1.5; letter-spacing: var(--body-track);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4, h5, p, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
+button { cursor: pointer; }
+img, svg { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+::selection { background: color-mix(in oklch, var(--primary) 28%, transparent); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ───────── Type ───────── */
+.display { font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: .98; letter-spacing: var(--display-track); font-weight: var(--display-weight); text-wrap: balance; }
+.h1 { font-size: clamp(2rem, 3.4vw, 2.9rem); line-height: 1.04; letter-spacing: var(--display-track); font-weight: var(--display-weight); text-wrap: balance; }
+.h2 { font-size: clamp(1.5rem, 2.2vw, 2rem); line-height: 1.1; letter-spacing: -0.035em; font-weight: var(--display-weight); text-wrap: balance; }
+.h3 { font-size: 18px; line-height: 1.25; letter-spacing: -0.02em; font-weight: 700; }
+.h4 { font-size: 15.5px; line-height: 1.3; letter-spacing: -0.01em; font-weight: 700; }
+.lede { font-size: clamp(1.02rem, 1.3vw, 1.2rem); line-height: 1.55; color: var(--muted-foreground); max-width: 56ch; text-wrap: pretty; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0; color: var(--muted-foreground); }
+.muted { color: var(--muted-foreground); }
+.small { font-size: 13px; }
+.mono { font-family: var(--font-mono); letter-spacing: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.figure { font-size: 30px; line-height: 1; font-weight: var(--display-weight); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.figure.xl { font-size: clamp(2.6rem, 4.6vw, 4rem); }
+/* Inside the phone the screen is a fixed size, so type is fixed too: no viewport units. */
+.phone .display { font-size: 44px; }
+.phone .h1 { font-size: 34px; }
+.phone .h2 { font-size: 26px; }
+.phone .lede { font-size: 17px; }
+.phone .figure.xl { font-size: 48px; }
+
+/* ───────── Layout helpers ───────── */
+.container { width: min(1240px, 100% - 48px); margin-inline: auto; }
+.row { display: flex; align-items: center; gap: 10px; }
+.row.between { justify-content: space-between; }
+.row.wrap { flex-wrap: wrap; }
+.stack { display: grid; gap: 12px; align-content: start; }
+.grow { flex: 1; min-width: 0; }
+
+/* ───────── Buttons ───────── */
+.btn {
+  appearance: none; border: 0; font-weight: 600; font-size: 14px; line-height: 1; height: 40px; padding: 0 18px;
+  border-radius: var(--r-ctl); display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+  color: var(--foreground); background: transparent; position: relative; flex: none;
+  transition: transform var(--t-1) var(--ease-out), box-shadow var(--t-1) var(--ease-out), padding var(--t-1) var(--ease-out), background-color var(--t-2), color var(--t-2), opacity var(--t-2);
+}
+.btn i { font-size: 17px; font-weight: 400; }
+.btn.sm { height: 34px; padding: 0 14px; font-size: 13px; }
+.btn.lg { height: 50px; padding: 0 26px; font-size: 15.5px; }
+.btn.icon { width: 40px; padding-inline: 0; }
+.btn.icon.sm { width: 34px; }
+.btn.block { width: 100%; }
+.btn.grow { flex: 1 1 auto; }
+.btn:disabled { opacity: .45; pointer-events: none; }
+
+/* The ledge: a lip inside the shape, one tone step down. The button sinks into it when pressed. */
+.btn:is(.primary, .secondary, .danger, .luminary) {
+  --lip-w: 3px; padding-bottom: var(--lip-w);
+  box-shadow: inset 0 calc(-1 * var(--lip-w)) 0 var(--lip);
+}
+.btn.lg:is(.primary, .secondary, .danger, .luminary) { --lip-w: 4px; }
+.btn:is(.primary, .secondary, .danger, .luminary):active { transform: translateY(2px); padding-bottom: 0; box-shadow: inset 0 0 0 var(--lip); }
+.btn.primary { background: var(--primary); color: var(--primary-foreground); --lip: color-mix(in oklch, var(--primary) 74%, black); }
+.btn.primary:hover { background: color-mix(in oklch, var(--primary) 90%, var(--foreground)); }
+.btn.secondary { background: var(--secondary); color: var(--secondary-foreground); --lip: color-mix(in oklch, var(--secondary) 86%, black); }
+.btn.secondary:hover { background: color-mix(in oklch, var(--secondary) 88%, var(--foreground)); }
+.btn.danger { background: var(--danger); color: var(--danger-foreground); --lip: color-mix(in oklch, var(--danger) 76%, black); }
+.btn.luminary { background: var(--luminary); color: var(--luminary-foreground); --lip: color-mix(in oklch, var(--luminary) 78%, black); }
+.btn.ghost:hover { background: var(--muted); }
+.btn.ghost:active, .btn.outline:active { transform: scale(.97); }
+.btn.outline { box-shadow: inset 0 0 0 1.5px var(--border-strong); }
+.btn.outline:hover { background: var(--muted); }
+.btn.link { height: auto; padding: 0; border-radius: 4px; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; }
+.btn.link:hover { text-decoration-color: currentColor; }
+
+.btn[aria-busy="true"] { pointer-events: none; }
+.btn[aria-busy="true"] > :not(.spinner) { opacity: 0; }
+.btn[aria-busy="true"]::after {
+  content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid color-mix(in oklch, currentColor 28%, transparent); border-top-color: currentColor; animation: spin .7s linear infinite;
+}
+@keyframes spin { to { rotate: 360deg; } }
+
+.icon-btn {
+  width: 40px; height: 40px; flex: none; border: 0; border-radius: var(--r-ctl); background: transparent; color: inherit;
+  display: inline-grid; place-items: center; font-size: 19px; transition: background-color var(--t-2), transform var(--t-2) var(--ease-out), color var(--t-2);
+}
+.icon-btn:hover { background: var(--muted); }
+.icon-btn:active { transform: scale(.94); }
+.icon-btn.filled { background: var(--muted); }
+.icon-btn.filled:hover { background: var(--accent); }
+.icon-btn.sm { width: 32px; height: 32px; font-size: 17px; }
+
+/* ───────── Fields ───────── */
+.field { display: grid; gap: 7px; }
+.label { font-size: 13px; font-weight: 600; }
+.help { font-size: 12.5px; color: var(--muted-foreground); }
+.input, .textarea {
+  width: 100%; border-radius: var(--r-in); border: 0; background: var(--input); padding: 0 14px; outline: none; font-size: 14.5px;
+  box-shadow: inset 0 0 0 1.5px var(--control-edge); transition: box-shadow var(--t-2), background-color var(--t-2);
+}
+.input { height: 44px; }
+.input.sm { height: 36px; font-size: 13.5px; border-radius: 12px; }
+.input.pill { border-radius: 999px; padding-inline: 18px; }
+.textarea { padding: 12px 14px; min-height: 96px; resize: vertical; line-height: 1.5; display: block; }
+.input::placeholder, .textarea::placeholder { color: var(--muted-foreground); opacity: 1; }
+.input:hover, .textarea:hover { box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--control-edge) 60%, var(--foreground)); }
+.input:focus-visible, .textarea:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); outline: none; }
+.input[aria-invalid="true"], .textarea[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--ember); }
+.field .error { font-size: 12.5px; color: var(--ember-ink); font-weight: 500; display: none; }
+.field:has([aria-invalid="true"]) .error { display: block; }
+.field:has([aria-invalid="true"]) .help { display: none; }
+.input-group { position: relative; display: block; }
+.input-group > i { position: absolute; inset-inline-start: 14px; top: 50%; translate: 0 -50%; font-size: 17px; color: var(--muted-foreground); pointer-events: none; }
+.input-group > .input { padding-inline-start: 40px; }
+.input-group > .kbd { position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%; }
+
+.check, .radio { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; position: relative; }
+.check input, .radio input { position: absolute; opacity: 0; width: 20px; height: 20px; margin: 0; cursor: pointer; }
+.check .box, .radio .box {
+  width: 20px; height: 20px; flex: none; background: var(--input); box-shadow: inset 0 0 0 1.5px var(--control-edge);
+  display: grid; place-items: center; transition: background-color var(--t-2), box-shadow var(--t-2);
+}
+.check .box { border-radius: 7px; }
+.radio .box { border-radius: 50%; }
+.check .box::after {
+  content: ""; width: 10px; height: 6px; border-left: 2px solid var(--primary-foreground); border-bottom: 2px solid var(--primary-foreground);
+  transform: translateY(-1px) rotate(-45deg) scale(0); transition: transform var(--t-3) var(--ease-out);
+}
+.radio .box::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--primary-foreground); transform: scale(0); transition: transform var(--t-3) var(--ease-out); }
+.check input:checked + .box, .radio input:checked + .box { background: var(--primary); box-shadow: none; }
+.check input:checked + .box::after { transform: translateY(-1px) rotate(-45deg) scale(1); }
+.radio input:checked + .box::after { transform: scale(1); }
+.check input:focus-visible + .box, .radio input:focus-visible + .box { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.switch { position: relative; width: 46px; height: 28px; flex: none; display: inline-block; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch .track { position: absolute; inset: 0; border-radius: 999px; background: var(--accent); box-shadow: inset 0 0 0 1.5px var(--control-edge); transition: background-color var(--t-3), box-shadow var(--t-3); }
+.switch .track::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--foreground);
+  transition: transform var(--t-3) var(--ease-out), background-color var(--t-3), width var(--t-2) var(--ease-out);
+}
+.switch input:active + .track::after { width: 26px; }
+.switch input:checked + .track { background: var(--primary); box-shadow: inset 0 0 0 1.5px transparent; }
+.switch input:checked + .track::after { transform: translateX(18px); background: var(--primary-foreground); }
+.switch input:checked:active + .track::after { transform: translateX(14px); }
+.switch input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.slider { appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; --v: 50%; margin: 0; }
+.slider::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--primary) var(--v), var(--accent) var(--v)); }
+.slider::-webkit-slider-thumb {
+  appearance: none; width: 22px; height: 22px; margin-top: -7px; border-radius: 50%; background: var(--card);
+  box-shadow: inset 0 0 0 2px var(--primary); transition: transform var(--t-2) var(--ease-out);
+}
+.slider:active::-webkit-slider-thumb { transform: scale(1.12); }
+.slider:focus-visible { outline: none; }
+.slider:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.stepper { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: var(--muted); }
+.stepper button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--card); display: grid; place-items: center; font-size: 16px; transition: transform var(--t-2) var(--ease-out), opacity var(--t-2); }
+.stepper button:active { transform: scale(.9); }
+.stepper button:disabled { opacity: .35; pointer-events: none; }
+.stepper output { min-width: 34px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 14.5px; display: inline-block; }
+
+.select { position: relative; display: inline-block; }
+.select-trigger {
+  height: 44px; min-width: 150px; width: 100%; padding: 0 12px 0 14px; border: 0; border-radius: var(--r-in); background: var(--input);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14.5px; font-weight: 500;
+  box-shadow: inset 0 0 0 1.5px var(--control-edge); transition: box-shadow var(--t-2);
+}
+.select-trigger:hover, .select-trigger[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--control-edge) 60%, var(--foreground)); }
+.select-trigger i { font-size: 18px; color: var(--muted-foreground); transition: rotate var(--t-3) var(--ease-out); }
+.select-trigger[aria-expanded="true"] i { rotate: 180deg; }
+.select.sm .select-trigger { height: 36px; font-size: 13.5px; min-width: 0; border-radius: 12px; }
+
+/* ───────── Segmented control and tabs ───────── */
+.seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; background: var(--muted); border-radius: var(--r-ctl); }
+.seg > button {
+  position: relative; z-index: 1; border: 0; background: none; font-size: 13px; font-weight: 600; color: var(--muted-foreground);
+  height: 32px; padding: 0 16px; border-radius: var(--r-ctl); transition: color var(--t-2); white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.seg > button i { font-size: 16px; }
+.seg > button[aria-selected="true"] { color: var(--foreground); }
+.seg-pill { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 2)); border-radius: var(--r-ctl); background: var(--card); }
+.seg.lg > button { height: 38px; padding: 0 20px; font-size: 14px; }
+
+.tabs { position: relative; display: flex; gap: 2px; box-shadow: inset 0 -1px 0 var(--border); }
+.tabs > button {
+  height: 42px; padding: 0 14px; border: 0; background: none; font-weight: 600; font-size: 14px; color: var(--muted-foreground);
+  transition: color var(--t-2); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+}
+.tabs > button:hover { color: var(--foreground); }
+.tabs > button[aria-selected="true"] { color: var(--foreground); }
+.tab-ink { position: absolute; bottom: 0; left: 0; height: 2px; width: 100px; transform-origin: 0 50%; transform: scaleX(0); background: var(--foreground); border-radius: 2px; pointer-events: none; }
+
+/* ───────── Chips, badges, avatars ───────── */
+.chip {
+  height: 36px; padding: 0 14px; border: 0; border-radius: var(--r-ctl); background: var(--muted); font-size: 13px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: background-color var(--t-2), color var(--t-2), transform var(--t-2) var(--ease-out);
+}
+.chip i { font-size: 15px; }
+.chip:hover { background: var(--accent); }
+.chip:active { transform: scale(.96); }
+.chip[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.chip.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+.chip [data-remove] { margin-inline-end: -6px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; opacity: .6; }
+.chip [data-remove]:hover { opacity: 1; background: color-mix(in oklch, currentColor 14%, transparent); }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: var(--r-sm);
+  font-size: 12px; font-weight: 600; background: var(--muted); color: var(--muted-foreground); white-space: nowrap;
+}
+.badge i { font-size: 13px; font-weight: 400; }
+.badge.pos { color: var(--positive); background: color-mix(in oklch, var(--primary) 15%, transparent); }
+.badge.warn { color: var(--ember-ink); background: color-mix(in oklch, var(--ember) 18%, transparent); }
+.badge.caution { color: var(--caution-ink); background: color-mix(in oklch, var(--caution) 26%, transparent); }
+.badge.solid { background: var(--primary); color: var(--primary-foreground); }
+.badge.lum { background: var(--luminary); color: var(--luminary-foreground); }
+.badge.outline { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--foreground); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-foreground); flex: none; display: inline-block; }
+.dot.pos { background: var(--chart-2); }
+.dot.warn { background: var(--ember); }
+.dot.caution { background: var(--caution); }
+.dot.lum { background: var(--luminary); }
+.dot.live { position: relative; }
+.dot.live::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: inherit; opacity: .28; animation: live 2.4s var(--ease-out) infinite; }
+@keyframes live { from { transform: scale(.5); opacity: .5; } to { transform: scale(1.5); opacity: 0; } }
+
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex: none; display: inline-grid; place-items: center; overflow: hidden;
+  background: var(--accent); color: var(--foreground); font-size: 13px; font-weight: 700; letter-spacing: -0.01em;
+}
+.avatar.sm { width: 26px; height: 26px; font-size: 10.5px; }
+.avatar.lg { width: 52px; height: 52px; font-size: 17px; }
+.avatar.t2 { background: var(--chart-2); color: var(--avatar-2-foreground); }
+.avatar.t3 { background: var(--primary); color: var(--primary-foreground); }
+.avatar.t4 { background: var(--chart-3); color: var(--primary-foreground); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-group { display: inline-flex; }
+.avatar-group .avatar { box-shadow: 0 0 0 2px var(--card); }
+.avatar-group .avatar + .avatar { margin-inline-start: -8px; }
+
+.kbd {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 7px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0; color: var(--muted-foreground);
+  background: var(--muted); box-shadow: inset 0 -2px 0 color-mix(in oklch, var(--muted) 86%, black);
+}
+
+/* ───────── Surfaces ───────── */
+.card { background: var(--card); border-radius: var(--r-card); padding: 20px; }
+.card.pad-lg { padding: 28px; }
+.card.inset { background: var(--muted); }
+.card.line { background: none; box-shadow: inset 0 0 0 1px var(--border); }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+.hoverable { transition: transform var(--t-3) var(--ease-out), background-color var(--t-2); }
+.hoverable:hover { transform: translateY(-2px); }
+
+.stat { display: grid; gap: 12px; align-content: start; }
+.stat-label { font-size: 13px; color: var(--muted-foreground); font-weight: 500; }
+.stat-foot { font-size: 12.5px; color: var(--muted-foreground); display: flex; gap: 8px; align-items: center; min-height: 24px; }
+
+.meter { height: 8px; border-radius: 4px; background: var(--muted); overflow: hidden; }
+.meter > span {
+  display: block; height: 100%; width: 100%; background: var(--primary);
+  transform: scaleX(var(--v, 0%)); transform-origin: left; transition: transform var(--t-4) var(--ease-out);
+}
+.meter:dir(rtl) > span { transform-origin: right; }
+.meter.lum > span { background: var(--luminary); }
+
+.ring { position: relative; display: inline-grid; place-items: center; }
+.ring svg { rotate: -90deg; }
+.ring .ring-track { stroke: var(--muted); }
+.ring .ring-value { stroke: var(--primary); stroke-linecap: round; }
+.ring.lum .ring-value { stroke: var(--luminary); }
+
+/* Earned payoff (V.earn): the value stroke or fill turns to the luminary. Text inside keeps its color. */
+.ring[data-earned] .ring-value { stroke: var(--luminary); }
+.meter[data-earned] > span { background: var(--luminary); }
+.dot[data-earned], .streak-dot[data-earned] { background: var(--luminary); }
+.check-mark[data-earned] { color: var(--luminary); }
+.check-mark[data-earned] :is(circle, rect):not(.track) { fill: var(--luminary); }
+.ring[data-earned] .ring-value, .meter[data-earned] > span, .dot[data-earned], .streak-dot[data-earned] { transition: stroke var(--m-base), background-color var(--m-base); }
+
+/* V.tick: a check drawn inside a target. */
+.v-tick { display: block; flex: none; overflow: visible; }
+.v-tick circle { fill: var(--primary); transform-box: fill-box; transform-origin: center; }
+.v-tick path { fill: none; stroke: var(--primary-foreground); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.btn .v-tick { position: absolute; inset: 0; margin: auto; }
+.btn .v-tick circle { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.btn .v-tick path { stroke: currentColor; }
+.btn[data-ticked] { pointer-events: none; }
+.btn[data-ticked] > :not(.v-tick) { opacity: 0; }
+
+/* V.navPill: one pill that springs behind the current item of a list. */
+[data-nav-pill] { position: relative; }
+[data-nav-pill] > :not(.nav-pill) { position: relative; z-index: 1; }
+.nav-pill { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; border-radius: var(--r-in); background: var(--muted); }
+:is(.sidebar, .window-side) .nav-pill { background: var(--card); }
+.has-nav-pill :is([aria-current="page"], [aria-current="true"], [aria-selected="true"], .is-active):not(.nav-pill),
+.has-nav-pill :is([aria-current="page"], [aria-current="true"], [aria-selected="true"], .is-active):not(.nav-pill):hover { background: transparent; }
+.ring > .ring-label { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+
+.skeleton { border-radius: 10px; background: var(--muted); position: relative; overflow: hidden; min-height: 12px; }
+.skeleton::after {
+  content: ""; position: absolute; inset: 0; translate: -100% 0;
+  background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--card) 70%, transparent), transparent);
+  animation: sweep 1.6s var(--ease-in-out) infinite;
+}
+@keyframes sweep { to { translate: 100% 0; } }
+[data-state="loading"] [data-when="ready"], [data-state="ready"] [data-when="loading"] { display: none !important; }
+
+.alert { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; background: var(--muted); font-size: 14px; }
+.alert > i { font-size: 19px; margin-top: 1px; }
+.alert.warn { background: color-mix(in oklch, var(--ember) 14%, var(--card)); }
+.alert.warn > i { color: var(--ember-ink); }
+.alert.caution { background: color-mix(in oklch, var(--caution) 22%, var(--card)); }
+.alert.caution > i { color: var(--caution-ink); }
+
+.empty { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 40px 24px; }
+.empty-art { width: 72px; height: 72px; border-radius: 24px; background: var(--muted); display: grid; place-items: center; font-size: 30px; color: var(--muted-foreground); margin-bottom: 6px; }
+
+/* The loader: a sun travelling an arc over a horizon. */
+.sun-loader { width: 56px; height: 30px; position: relative; overflow: hidden; flex: none; }
+.sun-loader::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: var(--border-strong); z-index: 1; }
+.sun-loader i {
+  position: absolute; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--luminary);
+  offset-path: path("M 6 34 A 22 24 0 0 1 50 34"); offset-rotate: 0deg; offset-anchor: center;
+  animation: sun-arc 1.8s var(--ease-in-out) infinite;
+}
+.sun-loader.sm { zoom: .6; }
+@keyframes sun-arc { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+
+/* ───────── Floating layers ───────── */
+.scrim { position: fixed; inset: 0; z-index: 70; background: var(--scrim); opacity: 0; }
+.dialog, .sheet, .menu, .popover, .cmd { background: var(--card); box-shadow: inset 0 0 0 1px var(--border-strong), var(--shadow-float); }
+.dialog {
+  position: fixed; z-index: 71; top: 50%; left: 50%; translate: -50% -50%; display: none;
+  width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto; border-radius: 26px; padding: 24px;
+}
+.dialog.wide { width: min(760px, calc(100vw - 32px)); }
+.sheet {
+  position: fixed; z-index: 71; top: 8px; bottom: 8px; inset-inline-end: 8px; display: none;
+  width: min(440px, calc(100vw - 16px)); overflow: auto; border-radius: 26px; padding: 24px;
+}
+.sheet.bottom { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 88%; border-radius: 28px 28px 0 0; padding: 10px 20px 28px; }
+.dialog[data-open], .sheet[data-open] { display: block; }
+.sheet-handle { width: 40px; height: 5px; border-radius: 3px; background: var(--border-strong); margin: 4px auto 14px; cursor: grab; touch-action: none; position: relative; }
+.sheet-handle::after { content: ""; position: absolute; inset: -14px -60px; }
+.dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+.dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+
+.menu, .popover { position: fixed; z-index: 80; display: none; border-radius: 16px; }
+.phone-screen > .menu, .phone-screen > .popover { position: absolute; }
+.menu { min-width: 200px; padding: 6px; }
+.popover { padding: 16px; width: 300px; }
+.menu[data-open], .popover[data-open] { display: block; }
+.menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: var(--r-md); background: none;
+  font-size: 13.5px; font-weight: 500; text-align: start; transition: background-color var(--t-1);
+}
+.menu-item:hover, .menu-item[data-active] { background: var(--muted); }
+.menu-item > i { font-size: 16px; color: var(--muted-foreground); }
+.menu-item > .kbd, .menu-item > .end { margin-inline-start: auto; }
+.menu-item[aria-selected="true"]::after { content: "\eb7b"; font-family: remixicon; margin-inline-start: auto; font-size: 16px; }
+.menu-item.danger { color: var(--ember-ink); }
+.menu-item.danger > i { color: inherit; }
+.menu-sep { height: 1px; margin: 6px 4px; background: var(--border); }
+.menu-label { padding: 6px 10px 4px; font-size: 11.5px; font-family: var(--font-mono); color: var(--muted-foreground); }
+
+.tip {
+  position: fixed; z-index: 99; pointer-events: none; padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap;
+  background: var(--foreground); color: var(--background); opacity: 0;
+}
+
+.toasts { position: fixed; z-index: 90; inset-inline-end: 20px; bottom: 20px; display: grid; gap: 8px; width: min(360px, calc(100vw - 40px)); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 18px; font-size: 14px; }
+.toast > i { font-size: 19px; color: var(--primary); flex: none; }
+.toast-body { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.toast-body strong { font-weight: 600; }
+.toast-body span { color: var(--muted-foreground); font-size: 13px; }
+.toast-action { border: 0; background: none; font-weight: 700; font-size: 13px; color: var(--primary); padding: 6px 4px; border-radius: 8px; flex: none; }
+.toast-action:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.cmd { position: fixed; z-index: 85; top: 14vh; left: 50%; translate: -50% 0; width: min(580px, calc(100vw - 32px)); border-radius: 22px; overflow: hidden; display: none; }
+.cmd[data-open] { display: block; }
+.cmd-search { display: flex; align-items: center; gap: 12px; padding: 0 18px; height: 56px; box-shadow: inset 0 -1px 0 var(--border); }
+.cmd-search i { font-size: 19px; color: var(--muted-foreground); }
+.cmd-search input { flex: 1; border: 0; background: none; outline: none; font-size: 15.5px; height: 100%; }
+.cmd-search input::placeholder { color: var(--muted-foreground); }
+.cmd-list { max-height: 344px; overflow: auto; padding: 6px; }
+.cmd-list .menu-item { min-height: 40px; }
+.cmd-empty { padding: 28px; text-align: center; color: var(--muted-foreground); font-size: 14px; }
+.cmd-foot { display: flex; gap: 16px; padding: 10px 16px; box-shadow: inset 0 1px 0 var(--border); font-size: 12px; color: var(--muted-foreground); }
+.cmd-foot span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ───────── Disclosure and navigation ───────── */
+.acc-item { box-shadow: inset 0 -1px 0 var(--border); }
+.acc-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; padding: 18px 0; border: 0; background: none;
+  font-weight: 600; font-size: 15.5px; text-align: start; letter-spacing: -0.01em;
+}
+.acc-head i { font-size: 20px; color: var(--muted-foreground); transition: rotate var(--t-3) var(--ease-out); flex: none; }
+.acc-item[data-open] .acc-head i { rotate: 45deg; }
+.acc-body { height: 0; overflow: hidden; }
+.acc-body > div { padding-bottom: 20px; color: var(--muted-foreground); max-width: 64ch; }
+
+.breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted-foreground); }
+.breadcrumb a:hover { color: var(--foreground); }
+.breadcrumb > :last-child { color: var(--foreground); font-weight: 600; }
+.breadcrumb i { font-size: 15px; opacity: .6; }
+
+.pagination { display: inline-flex; align-items: center; gap: 4px; }
+.pagination button { min-width: 34px; height: 34px; padding: 0 8px; border: 0; border-radius: 999px; background: none; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; transition: background-color var(--t-2); }
+.pagination button:hover { background: var(--muted); }
+.pagination button[aria-current="page"] { background: var(--primary); color: var(--primary-foreground); }
+.pagination button:disabled { opacity: .35; pointer-events: none; }
+
+.steps { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+.steps > li { display: flex; align-items: center; gap: 8px; }
+.steps > li::before {
+  content: counter(step); counter-increment: step; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; transition: background-color var(--t-3), color var(--t-3);
+}
+.steps { counter-reset: step; }
+.steps > li + li::after { content: ""; order: -1; width: 28px; height: 2px; border-radius: 2px; background: var(--border); }
+.steps > li[data-state="current"] { color: var(--foreground); }
+.steps > li[data-state="current"]::before { background: var(--primary); color: var(--primary-foreground); }
+.steps > li[data-state="done"]::before { content: "\eb7b"; font-family: remixicon; background: var(--accent); color: var(--foreground); font-size: 14px; }
+
+/* ───────── Table ───────── */
+.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.table th { text-align: start; font-size: 12px; font-weight: 600; color: var(--muted-foreground); padding: 10px 12px; white-space: nowrap; box-shadow: inset 0 -1px 0 var(--border); }
+.table th[data-sort] { cursor: pointer; user-select: none; transition: color var(--t-2); }
+.table th[data-sort]:hover { color: var(--foreground); }
+.table th[data-sort]::after { content: "\ea4e"; font-family: remixicon; font-weight: 400; margin-inline-start: 4px; opacity: 0; display: inline-block; transition: opacity var(--t-2), rotate var(--t-3) var(--ease-out); vertical-align: -2px; }
+.table th[aria-sort]::after { opacity: 1; }
+.table th[aria-sort="ascending"]::after { rotate: 180deg; }
+.table td { padding: 12px; box-shadow: inset 0 -1px 0 var(--border); vertical-align: middle; }
+.table tbody tr { transition: background-color var(--t-1); }
+.table tbody tr:hover { background: color-mix(in oklch, var(--muted) 60%, transparent); }
+.table tbody tr[aria-selected="true"] { background: var(--muted); }
+.table tbody tr:last-child td { box-shadow: none; }
+.table .num, .table th.num { text-align: end; font-variant-numeric: tabular-nums; }
+.table td.num { font-weight: 600; }
+
+/* ───────── Calendar ───────── */
+.cal { user-select: none; width: 100%; min-width: 252px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-title { font-weight: 700; font-size: 14.5px; letter-spacing: -0.01em; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+.cal-dow { font-family: var(--font-mono); font-size: 11px; color: var(--muted-foreground); text-align: center; height: 28px; display: grid; place-items: center; }
+.cal-day {
+  height: 38px; border: 0; background: none; border-radius: 999px; font-size: 13.5px; font-weight: 500; position: relative;
+  font-variant-numeric: tabular-nums; transition: background-color var(--t-1), color var(--t-1);
+}
+.cal-day:hover { background: var(--muted); }
+.cal-day[data-out] { color: var(--muted-foreground); opacity: .45; }
+.cal-day:disabled { opacity: .28; pointer-events: none; text-decoration: line-through; }
+.cal-day[data-today]::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--luminary); }
+.cal-day[data-in-range] { background: var(--accent); border-radius: 0; }
+.cal-day[data-start], .cal-day[data-end] { background: var(--primary); color: var(--primary-foreground); font-weight: 700; }
+.cal-day[data-start][data-ranged] { border-radius: 999px 0 0 999px; }
+.cal-day[data-end][data-ranged] { border-radius: 0 999px 999px 0; }
+.cal-day[data-start][data-end] { border-radius: 999px; }
+
+/* ───────── Prose (rendered model output) ───────── */
+.prose { font-size: 15px; line-height: 1.65; max-width: 68ch; }
+.prose > * + * { margin-top: .9em; }
+.prose h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; margin-top: 1.5em; }
+.prose ul, .prose ol { padding-inline-start: 1.3em; display: grid; gap: .35em; }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li::marker { color: var(--muted-foreground); }
+.prose a { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.prose code { font-family: var(--font-mono); font-size: .88em; letter-spacing: 0; background: var(--muted); padding: 2px 6px; border-radius: 6px; }
+.prose pre { background: var(--muted); border-radius: 16px; padding: 16px; overflow: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; letter-spacing: 0; }
+.prose pre code { background: none; padding: 0; font-size: inherit; }
+.prose blockquote { margin: 0; padding-inline-start: 16px; box-shadow: inset 3px 0 0 var(--border-strong); color: var(--muted-foreground); }
+.cite { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0; vertical-align: 2px; margin-inline: 2px; border: 0; transition: background-color var(--t-2), color var(--t-2); }
+.cite:hover { background: var(--primary); color: var(--primary-foreground); }
+
+/* ───────── Charts ───────── */
+.chart { width: 100%; display: block; overflow: visible; }
+.ch-a1 { fill: var(--chart-1); } .ch-a2 { fill: var(--chart-2); } .ch-a3 { fill: var(--chart-3); }
+.ch-area { transform-box: fill-box; transform-origin: 50% 100%; }
+.ch-line { fill: none; stroke: var(--chart-3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ch-grid { stroke: var(--border); stroke-width: 1; }
+.ch-label { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted-foreground); }
+.ch-mark-halo { fill: var(--luminary); }
+.ch-mark { fill: var(--luminary-foreground); }
+.ch-guide { stroke: var(--foreground); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0; transition: opacity var(--t-2); }
+.chart:hover .ch-guide { opacity: .5; }
+.ch-bar { fill: var(--chart-1); transform-box: fill-box; transform-origin: 50% 100%; transition: fill var(--t-2); }
+.ch-bar:hover { fill: var(--chart-2); }
+.ch-bar.on { fill: var(--chart-3); }
+.ch-bar.lum { fill: var(--luminary); }
+.ch-spark { fill: none; stroke: var(--chart-3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ch-spark-fill { fill: var(--chart-1); opacity: .7; }
+.pl-1 { fill: var(--ridge-1); } .pl-2 { fill: var(--ridge-2); } .pl-3 { fill: var(--ridge-3); } .pl-4 { fill: var(--ridge-4); } .pl-5 { fill: var(--ridge-5); }
+
+/* ───────── App window (desktop surface) ───────── */
+.window {
+  margin: 14px 14px 82px; height: calc(100dvh - 96px); min-height: 620px; border-radius: 30px; background: var(--sidebar); padding: 8px;
+  display: grid; grid-template-columns: 248px minmax(0, 1fr); overflow: hidden;
+}
+.window.no-side { grid-template-columns: minmax(0, 1fr); }
+.window-side { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px 10px; min-height: 0; overflow: auto; }
+.window-main { background: var(--background); border-radius: 22px; min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.03em; font-size: 17px; }
+.brand-mark { width: 26px; height: 26px; border-radius: 9px; background: var(--primary); position: relative; flex: none; }
+.brand-mark::after { content: ""; position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--luminary); right: 5px; top: 5px; }
+html[data-theme="night"] .brand-mark::after { background: var(--primary-foreground); }
+.side-nav { display: grid; gap: 2px; }
+.side-nav a, .side-nav button {
+  display: flex; align-items: center; gap: 11px; height: 38px; padding: 0 12px; border: 0; border-radius: var(--r-in); background: none; width: 100%;
+  font-size: 14px; font-weight: 500; color: var(--muted-foreground); text-align: start; transition: background-color var(--t-2), color var(--t-2);
+}
+.side-nav i { font-size: 18px; }
+.side-nav a:hover, .side-nav button:hover { color: var(--foreground); background: color-mix(in oklch, var(--card) 50%, transparent); }
+.side-nav [aria-current="page"] { color: var(--foreground); background: var(--card); font-weight: 600; }
+.side-nav.has-nav-pill [aria-current="page"] { background: transparent; }
+.side-label { padding: 14px 12px 6px; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted-foreground); }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; min-height: 64px; position: sticky; top: 0; z-index: 5; background: var(--background); }
+
+/* ───────── Phone (mobile surface) ───────── */
+.mobile-stage { min-height: 100dvh; padding: 28px 24px 96px; display: flex; gap: 56px; align-items: flex-start; justify-content: center; }
+.try { max-width: 300px; padding-top: 72px; display: grid; gap: 14px; }
+.try li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 14px; color: var(--muted-foreground); line-height: 1.45; }
+.try li::before { content: counter(try, decimal-leading-zero); counter-increment: try; font-family: var(--font-mono); font-size: 11.5px; color: var(--foreground); padding-top: 2px; }
+.try { counter-reset: try; }
+.try b { color: var(--foreground); font-weight: 600; }
+/* Round 3 frame for decorative phones (mock-ups on landing pages, no data-phone): unchanged from round 3. */
+.phone { flex: none; width: 375px; height: 790px; padding: 9px; border-radius: 52px; background: var(--device); position: relative; zoom: var(--phone-scale, 1); }
+.phone::before { content: ""; position: absolute; top: 21px; left: 50%; width: 92px; height: 26px; margin-left: -46px; border-radius: 14px; background: var(--device); z-index: 12; }
+.phone-screen { height: 100%; border-radius: 43px; overflow: hidden; background: var(--background); position: relative; isolation: isolate; }
+.phone-screen::after { content: ""; position: absolute; bottom: 7px; left: 50%; width: 124px; height: 5px; margin-left: -62px; border-radius: 3px; background: var(--foreground); opacity: .3; z-index: 12; pointer-events: none; }
+.statusbar { position: absolute; top: 0; left: 0; right: 0; height: 50px; padding: 17px 30px 0; display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; z-index: 11; pointer-events: none; letter-spacing: -0.01em; }
+.statusbar span:last-child { display: flex; gap: 5px; font-size: 15px; font-weight: 400; }
+.screen { position: absolute; inset: 0; display: none; flex-direction: column; background: var(--background); padding-top: 52px; }
+.screen[data-active] { display: flex; }
+.screen-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 28px; scrollbar-width: none; overscroll-behavior: contain; }
+.screen[data-tab] .screen-body { padding-bottom: 104px; }
+.navbar { display: flex; align-items: center; gap: 6px; padding: 4px 10px; min-height: 48px; flex: none; }
+.navbar h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.navbar.large { padding: 8px 16px 6px; align-items: flex-end; }
+.navbar.large h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; }
+.tabbar > button { border: 0; background: none; border-radius: 999px; display: grid; place-content: center; justify-items: center; gap: 1px; font-size: 10.5px; font-weight: 600; color: var(--muted-foreground); position: relative; z-index: 1; transition: color var(--t-2); }
+.tabbar > button i { font-size: 21px; line-height: 1; }
+.phone-screen .toasts { position: absolute; top: 56px; bottom: auto; left: 12px; right: 12px; width: auto; z-index: 20; }
+
+/* Round 4 frame (.phone[data-phone] only): a 390 x 844 screen inside a 10px bezel (410 x 864). --safe-top clears the status bar and island,
+   --safe-bottom the home indicator. The frame's own scale comes from V.phone's fit(). */
+.phone:where([data-phone]) {
+  flex: none; width: 410px; height: 864px; padding: 10px; border-radius: 56px; background: var(--device); position: relative; zoom: var(--phone-scale, 1);
+  --safe-top: 59px; --safe-bottom: 34px;
+}
+.phone:where([data-phone])::before { content: ""; position: absolute; top: 21px; left: 50%; width: 124px; height: 36px; margin-left: -62px; border-radius: 18px; background: var(--device); z-index: 12; }
+:where(.phone[data-phone]) .phone-screen {
+  height: 100%; border-radius: 46px; overflow: hidden; background: var(--background); position: relative; isolation: isolate;
+  font-size: 16px; font-weight: 500; line-height: 1.4;
+}
+:where(.phone[data-phone]) .phone-screen::after { content: ""; position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--foreground); opacity: .3; z-index: 12; pointer-events: none; }
+:where(.phone[data-phone]) .statusbar { position: absolute; top: 0; left: 0; right: 0; height: var(--safe-top, 50px); padding: 0 32px 0 44px; display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 600; z-index: 11; pointer-events: none; letter-spacing: -0.01em; transition: color var(--m-base); }
+:where(.phone[data-phone]) .statusbar span:last-child { display: flex; gap: 5px; font-size: 16px; font-weight: 400; }
+/* A screen with data-statusbar="light" (a photo under the status bar) turns the status bar text light. */
+.phone:where([data-phone]) .phone-screen[data-statusbar="light"] > .statusbar { color: var(--on-feature); }
+:where(.phone[data-phone]) .screen { position: absolute; inset: 0; display: none; flex-direction: column; background: var(--background); padding-top: var(--safe-top, 52px); }
+:where(.phone[data-phone]) .screen[data-active], :where(.phone[data-phone]) .screen[data-leaving] { display: flex; }
+:where(.phone[data-phone]) .screen[data-leaving] { z-index: 1; pointer-events: none; }
+:where(.phone[data-phone]) .screen-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 20px 32px; scrollbar-width: none; overscroll-behavior: contain; }
+.screen-body::-webkit-scrollbar { display: none; }
+:where(.phone[data-phone]) .screen[data-tab] .screen-body { padding-bottom: 120px; }
+.phone:where([data-phone]) .bleed { margin-inline: -20px; }
+:where(.phone[data-phone]) .phone-screen.is-dragging { user-select: none; -webkit-user-select: none; }
+
+/* Navigation bars. A compact bar is 44 high: leading (back), a centered 17/600 title, trailing actions.
+   V.phone wraps a plain .navbar's children into .navbar-lead / h2 / .navbar-actions, and gives every
+   .navbar.large a compact bar (.navbar-compact) whose title fades in over the first 48px of scroll. */
+:where(.phone[data-phone]) .navbar { display: flex; align-items: center; gap: 4px; padding: 0 8px; min-height: 44px; flex: none; position: relative; }
+:where(.phone[data-phone]) .navbar h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:where(.phone[data-phone]) .navbar.large { padding: 4px 0 12px; align-items: flex-end; min-height: auto; }
+:where(.phone[data-phone]) .screen > .navbar.large { padding-inline: 20px; }
+:where(.phone[data-phone]) .navbar.large h2 { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+:where(.phone[data-phone]) .navbar-compact {
+  flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; position: relative; z-index: 2;
+}
+:where(.phone[data-phone]) .navbar-compact::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--border); opacity: var(--collapse, 0); pointer-events: none; }
+:where(.phone[data-phone]) .navbar-compact > h2, :where(.phone[data-phone]) .navbar-compact-title { grid-column: 2; text-align: center; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:where(.phone[data-phone]) .navbar-compact-title { opacity: var(--collapse, 0); }
+:where(.phone[data-phone]) .navbar-lead { grid-column: 1; justify-self: start; display: flex; align-items: center; gap: 4px; min-width: 0; }
+:where(.phone[data-phone]) .navbar-actions { grid-column: 3; justify-self: end; display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
+.phone:where([data-phone]) .navbar-compact .back, .phone:where([data-phone]) .navbar .back {
+  width: auto; height: 44px; padding: 0 10px 0 2px; gap: 0; display: inline-flex; align-items: center; color: var(--primary);
+  font-size: 17px; font-weight: 500; letter-spacing: -0.01em; max-width: 100%; position: relative;
+}
+.phone:where([data-phone]) .navbar-compact .back:hover, .phone:where([data-phone]) .navbar .back:hover { background: none; }
+.phone:where([data-phone]) .navbar .back i, .phone:where([data-phone]) .navbar-compact .back i { font-size: 30px; margin-inline-end: -2px; }
+:where(.phone[data-phone]) .back-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Tab bar: the strongest floating layer. The feature palette is remapped onto it (as .feature does), except
+   --primary, so a .tab-badge keeps the page's own --primary and never shows the luminary. */
+.tabbar {
+  position: absolute; left: 12px; right: 12px; bottom: 16px; height: 64px; border-radius: 999px; background: var(--card); z-index: 9;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px; box-shadow: inset 0 0 0 1px var(--border);
+  transition: translate var(--t-4) var(--ease-out), opacity var(--t-3);
+}
+.phone:where([data-phone]):not([data-tabbar="light"]) .tabbar {
+  --card: var(--feature); --muted: var(--feature-2); --accent: var(--feature-3); --border: var(--feature-3); --border-strong: var(--feature-3);
+  --foreground: var(--on-feature); --muted-foreground: var(--on-feature-muted); --focus: var(--on-feature);
+  background: var(--feature); color: var(--on-feature); box-shadow: var(--shadow-float);
+}
+.phone:where([data-phone]) .tabbar { bottom: 22px; }
+.phone:where([data-phone])[data-tabbar="light"] .tabbar { background: var(--card); box-shadow: inset 0 0 0 1px var(--border-strong), var(--shadow-float); }
+:where(.phone[data-phone]) .phone-screen[data-depth="1"] .tabbar { translate: 0 120px; opacity: 0; pointer-events: none; }
+:where(.phone[data-phone]) .tabbar > button { border: 0; background: none; border-radius: 999px; display: grid; place-content: center; justify-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--muted-foreground); position: relative; z-index: 1; transition: color var(--t-2), background-color var(--m-base) var(--ease-out); }
+:where(.phone[data-phone]) .tabbar > button i { font-size: 22px; line-height: 1; display: block; }
+.tabbar > button[aria-selected="true"] { color: var(--foreground); }
+.tabbar .tab-pill { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / var(--n, 4)); border-radius: 999px; background: var(--muted); }
+.phone:where([data-phone]):not([data-tabbar="light"]) .tabbar .tab-pill { background: var(--feature-3); }
+/* Content fades out under the bar instead of showing around it. */
+:where(.phone[data-phone]) .tabbar-scrim {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 110px; z-index: 8; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in oklch, var(--background) 0%, transparent), var(--background) 72%);
+  transition: opacity var(--t-3);
+}
+:where(.phone[data-phone]) .phone-screen[data-depth="1"] .tabbar-scrim { opacity: 0; }
+/* Badges sit on the icon's top trailing corner: put them inside the tab button. */
+:where(.phone[data-phone]) .tab-badge {
+  position: absolute; top: 2px; left: calc(50% + 4px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--primary); color: var(--primary-foreground); font-size: 12px; font-weight: 700; line-height: 18px; text-align: center;
+  font-variant-numeric: tabular-nums; letter-spacing: 0; box-shadow: 0 0 0 2px var(--card);
+}
+:where(.phone[data-phone]) .tab-badge.warn { background: var(--danger); color: var(--danger-foreground); }
+:where(.phone[data-phone]) .tab-dot { position: absolute; top: 6px; left: calc(50% + 7px); width: 8px; height: 8px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 2px var(--card); }
+/* On the dark bar the badge and dot fill is the colour mixed halfway to --on-feature, with --feature text: at least 5:1
+   against the bar and for the number, in both themes and every palette (--primary alone is 1.5:1 in Dawn). */
+.phone:where([data-phone]):not([data-tabbar="light"]) .tabbar :is(.tab-badge, .tab-dot) { background: color-mix(in oklch, var(--primary) 50%, var(--on-feature)); color: var(--feature); }
+.phone:where([data-phone]):not([data-tabbar="light"]) .tabbar .tab-badge.warn { background: color-mix(in oklch, var(--danger) 50%, var(--on-feature)); color: var(--feature); }
+
+.list-row { display: flex; align-items: center; gap: 12px; padding: 12px 2px; min-height: 58px; box-shadow: inset 0 -1px 0 var(--border); width: 100%; border: 0; background: none; text-align: start; }
+.list-row:last-child { box-shadow: none; }
+.list-row > i:last-child { color: var(--muted-foreground); font-size: 18px; }
+.phone:where([data-phone]) .list-row { min-height: 60px; font-size: 16px; }
+.phone-screen .scrim, .phone-screen .sheet, .phone-screen .dialog { position: absolute; }
+.phone-screen .dialog { width: calc(100% - 32px); }
+
+/* ───────── Phone tier: type ─────────
+   Fixed px only. Body 16, secondary 15, caption 13, micro 12; nothing smaller except the tab label (11). */
+.phone:where([data-phone]) .display { font-size: 40px; }
+.phone .h1 { font-size: 34px; }
+.phone:where([data-phone]) .h2 { font-size: 28px; }
+.phone:where([data-phone]) .h3 { font-size: 20px; }
+.phone:where([data-phone]) .h4 { font-size: 17px; }
+.phone:where([data-phone]) .figure { font-size: 28px; }
+.phone:where([data-phone]) .figure.xl { font-size: 56px; }
+.phone:where([data-phone]) :is(.help, .field .error, .stat-foot, .stat-label, .label) { font-size: 13px; }
+.phone:where([data-phone]) :is(.kbd, .cal-dow, .menu-label, .avatar.sm, .eyebrow, .badge) { font-size: 12px; }
+.phone:where([data-phone]) .ch-label { font-size: 12px; }
+.phone:where([data-phone]) .alert { font-size: 15px; }
+.phone:where([data-phone]) .prose { font-size: 16px; }
+
+/* ───────── Phone tier: controls ─────────
+   44 x 44 hit areas everywhere. Where the drawn control is smaller, a ::after centred on it extends the hit area
+   (.hit applies the same to any element). The ::after is placed with left/top, not a transform, so V.check can measure it. */
+.hit { position: relative; }
+.hit::after,
+.phone:where([data-phone]) :is(.icon-btn.sm, .chip, .check, .radio, .cite, .switch, .chip [data-remove], .seg > button, .float-btn, .sheet-head > button, .toast-action,
+  .section-head > :is(a, button), .search-clear, .search-cancel, .back, .swipe-act)::after {
+  content: ""; position: absolute; left: min(0px, calc(50% - 22px)); top: min(0px, calc(50% - 22px));
+  width: max(100%, 44px); height: max(100%, 44px); border-radius: inherit;
+}
+.phone:where([data-phone]) .btn { height: 48px; padding: 0 20px; font-size: 16px; }
+.phone:where([data-phone]) .btn i { font-size: 20px; }
+.phone:where([data-phone]) .btn.sm { height: 44px; padding: 0 16px; font-size: 15px; }
+.phone:where([data-phone]) .btn.lg { height: 54px; padding: 0 24px; font-size: 17px; }
+.phone:where([data-phone]) .btn.icon { width: 48px; padding-inline: 0; }
+.phone:where([data-phone]) .btn.icon.sm { width: 44px; }
+.phone:where([data-phone]) .btn.lg.icon { width: 54px; }
+.phone:where([data-phone]) .btn.link { height: auto; min-height: 44px; padding: 0; }
+.phone:where([data-phone]) .icon-btn { width: 44px; height: 44px; font-size: 22px; position: relative; }
+.phone:where([data-phone]) .icon-btn.sm { width: 36px; height: 36px; font-size: 19px; }
+.phone:where([data-phone]) .chip { height: 40px; padding: 0 16px; font-size: 15px; position: relative; }
+.phone:where([data-phone]) .chip i { font-size: 17px; }
+.phone:where([data-phone]) .chip.sm { height: 34px; padding: 0 12px; font-size: 15px; }
+.phone:where([data-phone]) .chip [data-remove] { position: relative; }
+.phone:where([data-phone]) .seg { padding: 2px; }
+.phone:where([data-phone]) .seg > button, .phone:where([data-phone]) .seg.lg > button { height: 40px; padding: 0 16px; font-size: 15px; }
+.phone:where([data-phone]) .seg-pill { top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n, 2)); }
+.phone:where([data-phone]) :is(.input, .select-trigger, select.select) { height: 48px; font-size: 16px; }
+.phone:where([data-phone]) .input.sm, .phone:where([data-phone]) .select.sm .select-trigger { height: 44px; font-size: 15px; }
+.phone:where([data-phone]) .textarea { min-height: 96px; font-size: 16px; resize: none; }
+.phone:where([data-phone]) .check, .phone:where([data-phone]) .radio { display: flex; min-height: 48px; gap: 14px; font-size: 16px; }
+.phone:where([data-phone]) .check input, .phone:where([data-phone]) .radio input { width: 24px; height: 24px; }
+.phone:where([data-phone]) .check .box, .phone:where([data-phone]) .radio .box { width: 24px; height: 24px; }
+.phone:where([data-phone]) .check .box { border-radius: 8px; }
+.phone:where([data-phone]) .check .box::after { width: 12px; height: 7px; }
+.phone:where([data-phone]) .radio .box::after { width: 10px; height: 10px; }
+.phone:where([data-phone]) .switch { width: 51px; height: 31px; }
+.phone:where([data-phone]) .switch .track::after { top: 2px; left: 2px; width: 27px; height: 27px; }
+.phone:where([data-phone]) .switch input:active + .track::after { width: 31px; }
+.phone:where([data-phone]) .switch input:checked + .track::after { transform: translateX(20px); }
+.phone:where([data-phone]) .switch input:checked:active + .track::after { transform: translateX(16px); }
+.phone:where([data-phone]) .stepper button { width: 44px; height: 44px; font-size: 20px; }
+.phone:where([data-phone]) .stepper output { font-size: 17px; min-width: 40px; }
+.phone:where([data-phone]) .slider { height: 44px; }
+.phone:where([data-phone]) .slider::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -10px; }
+.phone:where([data-phone]) .cal { min-width: 308px; }
+.phone:where([data-phone]) .cal-grid { row-gap: 0; }
+.phone:where([data-phone]) .cal-day { height: 44px; font-size: 16px; }
+.phone:where([data-phone]) .cal-title { font-size: 17px; }
+.phone:where([data-phone]) .cite { min-width: 20px; height: 20px; font-size: 12px; position: relative; }
+.phone:where([data-phone]) .menu { min-width: 220px; }
+.phone:where([data-phone]) .menu-item { min-height: 44px; font-size: 16px; }
+.phone:where([data-phone]) .tabs > button { height: 44px; font-size: 15px; }
+.phone:where([data-phone]) .avatar { font-size: 15px; }
+.phone:where([data-phone]) .avatar.lg { font-size: 20px; }
+/* Inside the feature block the off track sat at 2.93:1 against its fill in Night: a darker fill gives the edge its 3:1. */
+.phone .feature .switch .track { background: var(--muted); }
+
+/* ───────── Phone tier: press states ─────────
+   Rows and tabs tint while pressed (in over --m-fast, out over --m-base). Cards that open something scale to .97
+   (V.phone does that in JS so the release can spring). */
+.phone:where([data-phone]) :is(.group > :is(button, a, label).row, :is(button, a, label).list-row, [data-press]:not([data-press="scale"])) {
+  transition: background-color var(--m-base) var(--ease-out);
+}
+.phone:where([data-phone]) :is(.group > :is(button, a, label).row, :is(button, a, label).list-row, .tabbar > button, [data-press]:not([data-press="scale"])):active {
+  background-color: color-mix(in oklch, var(--foreground) 7%, transparent); transition-duration: var(--m-fast);
+}
+
+/* ───────── Phone tier: action bar ─────────
+   The home of a screen's or sheet's primary action. After .screen-body (it does not scroll), or at the end of a .sheet. */
+.actionbar {
+  flex: none; display: flex; align-items: center; gap: 12px; position: relative; z-index: 4;
+  padding: 12px 20px calc(12px + var(--safe-bottom, 0px)); background: var(--background);
+}
+.actionbar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; pointer-events: none; background: linear-gradient(to top, var(--background), color-mix(in oklch, var(--background) 0%, transparent)); }
+.actionbar > .btn:not([data-round]), .phone:where([data-phone]) .actionbar > .btn:not([data-round]) { flex: 1 1 0; min-width: 0; height: 54px; font-size: 17px; }
+/* A round control (a 72px pause button, say) keeps its own size and does not grow. */
+.actionbar > [data-round] { flex: none; }
+.actionbar.split > .btn:first-child { flex: none; }
+.actionbar-info { flex: none; display: grid; gap: 2px; margin-inline-end: 4px; line-height: 1.25; }
+.actionbar-info > :first-child { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.actionbar-info > :not(:first-child) { font-size: 13px; color: var(--muted-foreground); }
+/* On a tab root it floats above the tab bar. */
+.phone:where([data-phone]) .screen[data-tab] > .actionbar { position: absolute; left: 0; right: 0; bottom: 86px; padding-bottom: 12px; background: none; z-index: 9; }
+.phone:where([data-phone]) .screen[data-tab] > .actionbar::before { display: none; }
+.phone:where([data-phone]) .screen[data-tab]:has(> .actionbar) .screen-body { padding-bottom: 196px; }
+/* In a sheet it sticks to the bottom (V.phone sets --sheet-inset when a lower detent hides part of the sheet). */
+:where(.phone[data-phone]) .phone-screen .sheet > .actionbar { position: sticky; bottom: var(--sheet-inset, 0px); margin: 16px -20px 0; background: var(--card); }
+:where(.phone[data-phone]) .phone-screen .sheet > .actionbar::before { background: linear-gradient(to top, var(--card), color-mix(in oklch, var(--card) 0%, transparent)); }
+:where(.phone[data-phone]) .phone-screen .sheet:has(> .actionbar) { padding-bottom: 0; }
+/* Round 3 sheets that still end in .dialog-foot: full-width 54px buttons, primary last, stuck to the bottom. */
+.phone:where([data-phone]) .sheet .dialog-foot {
+  position: sticky; bottom: var(--sheet-inset, 0px); z-index: 4; display: flex; gap: 12px; justify-content: stretch;
+  margin: 24px -20px 0; padding: 12px 20px calc(12px + var(--safe-bottom, 0px)); background: var(--card);
+}
+.phone:where([data-phone]) .sheet .dialog-foot > .btn { flex: 1 1 0; min-width: 0; height: 54px; font-size: 17px; }
+.phone:where([data-phone]) .sheet .dialog-foot > .btn:is(.primary, .luminary) { order: 1; }
+:where(.phone[data-phone]) .phone-screen .sheet:has(.dialog-foot) { padding-bottom: 0; }
+
+/* ───────── Phone tier: sheets ─────────
+   Full width, top radius 28, a grabber, at most 88% of the screen. data-detents="55 88" sets detents (percent of the
+   screen height); V.phone drags, snaps and rubber-bands them. The 120px shadow fills the gap under a rubber-banded sheet. */
+:where(.phone[data-phone]) .phone-screen .sheet {
+  top: auto; bottom: 0; left: 0; right: 0; inset-inline-end: 0; width: auto; max-height: 88%; border-radius: 28px 28px 0 0;
+  padding: 0 20px calc(24px + var(--safe-bottom, 0px)); overscroll-behavior: contain; scrollbar-width: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong), var(--shadow-float), 0 120px 0 0 var(--card);
+}
+:where(.phone[data-phone]) .phone-screen .sheet::-webkit-scrollbar { display: none; }
+:where(.phone[data-phone]) .phone-screen .sheet-handle { width: 36px; height: 5px; margin: 6px auto 10px; }
+:where(.phone[data-phone]) .phone-screen .sheet > .sheet-handle + .sheet-head { margin-top: -6px; }
+:where(.phone[data-phone]) .phone-screen .sheet > :is(h2, h3).h3, :where(.phone[data-phone]) .phone-screen .sheet > .dialog-head h3 { font-size: 22px; }
+.sheet-head {
+  display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr); align-items: center;
+  gap: 8px; min-height: 52px; margin: 0 -12px 8px; position: sticky; top: 0; z-index: 3; background: inherit; touch-action: none;
+}
+.sheet-head > :nth-child(1) { grid-column: 1; justify-self: start; }
+.sheet-head > :last-child { grid-column: 3; justify-self: end; }
+.sheet-head > :is(h2, h3, h4, .sheet-title) { grid-column: 2; justify-self: center; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; text-align: center; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-head > button { border: 0; background: none; color: var(--primary); font-size: 17px; font-weight: 500; height: 44px; padding: 0 12px; border-radius: var(--r-ctl); position: relative; white-space: nowrap; }
+.sheet-head > button:last-child:not(:first-child) { font-weight: 600; }
+.sheet-head > button:hover { background: var(--muted); }
+.sheet-head > button:disabled { opacity: .45; pointer-events: none; }
+/* Action sheet (V.actions in a phone): grouped rows on a clear sheet, Cancel apart. */
+:where(.phone[data-phone]) .phone-screen .sheet.action-sheet { background: none; box-shadow: none; padding: 0 8px calc(8px + var(--safe-bottom, 0px)); display: none; overflow: visible; max-height: none; }
+:where(.phone[data-phone]) .phone-screen .sheet.action-sheet[data-open] { display: grid; gap: 8px; }
+/* M14. While a sheet is open, a .btn.luminary on the screens behind its scrim renders as primary, so the sheet's own
+   control is the only luminary. Keyed on the kit's open state (.sheet[data-open] in the phone screen). */
+.phone .phone-screen:has(> .sheet[data-open]) > .screen .btn.luminary {
+  background: var(--primary); color: var(--primary-foreground); --lip: color-mix(in oklch, var(--primary) 74%, black);
+}
+.action-sheet .group { box-shadow: var(--shadow-float); }
+.action-sheet .row { min-height: 56px; font-size: 17px; }
+.action-sheet-title { padding: 14px 16px 10px; font-size: 13px; font-weight: 600; color: var(--muted-foreground); text-align: center; box-shadow: inset 0 -1px 0 var(--border); }
+.action-sheet .row[data-tone="danger"] { color: var(--ember-ink); }
+.action-sheet .row[data-tone="primary"] { color: var(--primary); }
+.action-sheet .row > i:first-child { font-size: 22px; width: 24px; text-align: center; }
+.action-sheet-cancel .row { justify-content: center; font-weight: 600; color: var(--primary); }
+
+/* ───────── Phone tier: snackbar (V.toast with within: a phone element) ───────── */
+:where(.phone[data-phone]) .phone-screen > .toasts { position: absolute; top: auto; bottom: var(--snack-bottom, 42px); left: 12px; right: 12px; width: auto; z-index: 80; }
+.phone:where([data-phone]) .toast { min-height: 52px; padding: 4px 4px 4px 16px; border-radius: 16px; font-size: 15px; touch-action: none; }
+.phone:where([data-phone]) .toast > i { font-size: 22px; }
+.phone:where([data-phone]) .toast-body { padding-block: 8px; }
+.phone:where([data-phone]) .toast-body span { font-size: 13px; }
+.phone:where([data-phone]) .toast-action { min-height: 44px; padding: 0 14px; font-size: 15px; position: relative; }
+
+/* ───────── Phone tier: lists ─────────
+   Inset grouped list: .group of .row (div, button, a or label). A chevron is drawn on button.row and a.row unless .plain. */
+.phone:where([data-phone]) .group { background: var(--card); border-radius: 18px; overflow: hidden; position: relative; }
+:where(.phone[data-phone]) .phone-screen .sheet:not(.action-sheet) .group { background: var(--background); }
+.group > .row {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; width: 100%; position: relative;
+  border: 0; background: none; color: inherit; text-align: start; font-size: 16px; font-weight: 500; line-height: 1.3;
+}
+.group > .row:not(:last-child)::before { content: ""; position: absolute; left: 16px; right: 0; bottom: 0; height: 1px; background: var(--border); pointer-events: none; }
+.group > .row:has(> .row-icon):not(:last-child)::before { left: 58px; }
+.group > :is(button, a).row:not(.plain, .danger)::after { content: "\ea6e"; font-family: remixicon; font-weight: 400; font-size: 20px; line-height: 1; color: var(--muted-foreground); flex: none; margin-inline-start: auto; margin-inline-end: -4px; }
+.row-icon { width: 30px; height: 30px; flex: none; border-radius: 8px; display: grid; place-items: center; background: var(--muted); color: var(--foreground); font-size: 18px; }
+.row-body { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.row-body > :first-child { overflow: hidden; text-overflow: ellipsis; }
+.row-sub { font-size: 13px; color: var(--muted-foreground); font-weight: 500; }
+.row-value { margin-inline-start: auto; font-size: 15px; color: var(--muted-foreground); white-space: nowrap; flex: none; }
+.row-value + .switch, .row-value ~ .check-mark { margin-inline-start: 0; }
+.group > .row > .switch, .group > .row > .stepper, .group > .row > .seg { margin-inline-start: auto; }
+.check-mark { flex: none; margin-inline-start: auto; color: var(--primary); font-size: 22px; line-height: 1; display: inline-grid; place-items: center; }
+.check-mark:empty::before { content: "\eb7b"; font-family: remixicon; font-weight: 400; }
+/* The focus ring sits inside the row, so the group's rounded clip cannot cut it. */
+.group > .row:focus-visible { outline-offset: -2px; border-radius: inherit; }
+.group > .row.danger { color: var(--ember-ink); }
+.group-label { display: block; padding: 0 16px; margin: 24px 0 8px; font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+.group-note { display: block; padding: 8px 16px 0; font-size: 13px; color: var(--muted-foreground); }
+/* M15. .row-sub.text: a 15px sub-line for sentences people read. Plain .row-sub stays 13px for meta. */
+.phone .row-sub.text { font-size: 15px; line-height: 1.35; }
+.phone .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.phone:where([data-phone]) .section-head { margin: 24px 0 8px; }
+.phone:where([data-phone]) .section-head h3 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; min-width: 0; }
+.phone:where([data-phone]) .section-head > small { flex: none; font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+.phone:where([data-phone]) .section-head > :is(a, button) { flex: none; border: 0; background: none; padding: 0; font-size: 15px; font-weight: 600; color: var(--primary); position: relative; }
+.skeleton-row { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: 14px 12px; column-gap: 12px; row-gap: 8px; align-content: center; min-height: 60px; padding: 10px 0; }
+.skeleton-row > .skeleton { min-height: 0; border-radius: 6px; }
+.skeleton-row > :first-child { grid-row: 1 / 3; width: 40px; height: 40px; border-radius: 50%; }
+.skeleton-row > :nth-child(2) { width: 62%; }
+.skeleton-row > :nth-child(3) { width: 38%; }
+
+/* Touch: a sideways drag on a screen belongs to the kit (the edge swipe back, swipe rows), so the browser keeps only
+   vertical scrolling and pinch zoom. Horizontal scrollers (.chips, pagers) are scroll containers of their own and keep
+   panning. A refreshable body at the top (data-top) lets the browser scroll on but leaves the pull down to the kit.
+   A phone sheet below its top detent takes every drag; at the top detent with its content at the top, a downward drag. */
+.phone:where([data-phone]) .screen { touch-action: pan-y pinch-zoom; }
+/* pan-up / pan-down name the scroll direction, not the finger's (Pointer Events touch-action; MDN notes that pan-up
+   is the finger dragging downward). So pan-down lets the browser scroll the content on (finger moving up)
+   and keeps the pull (finger moving down) for the kit. Same for a sheet at its top detent. */
+.phone:where([data-phone]) .screen-body[data-refresh][data-top] { touch-action: pan-x pan-down pinch-zoom; }
+:where(.phone[data-phone]) .phone-screen > .sheet[data-drag="all"] { touch-action: none; }
+:where(.phone[data-phone]) .phone-screen > .sheet[data-drag="down"] { touch-action: pan-x pan-down; }
+
+/* Swipe actions: V.phone puts a .swipe-pad behind the row while it moves. */
+.phone:where([data-phone]) :is([data-swipe], [data-swipe-start]) { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+.swipe-pad { position: absolute; z-index: 0; overflow: hidden; pointer-events: none; background: var(--muted); color: var(--foreground); }
+.swipe-pad[data-tone="danger"] { background: var(--danger); color: var(--danger-foreground); }
+.swipe-pad[data-tone="primary"] { background: var(--primary); color: var(--primary-foreground); }
+.swipe-act {
+  position: absolute; top: 0; bottom: 0; width: 88px; border: 0; background: none; color: inherit; pointer-events: auto;
+  display: grid; place-content: center; justify-items: center; gap: 2px; font-size: 13px; font-weight: 600;
+  transition: transform var(--m-base) var(--ease-out);
+}
+.swipe-act i { font-size: 22px; line-height: 1; transition: transform var(--m-base) var(--ease-out); }
+.swipe-pad.end .swipe-act { right: 0; }
+.swipe-pad.start .swipe-act { left: 0; }
+.swipe-pad[data-armed] .swipe-act i { transform: scale(1.15); }
+.swipe-row-moving { position: relative; z-index: 1; }
+
+/* Pull to refresh: the indicator sits behind the screen body and shows as the body is pulled down. */
+:where(.phone[data-phone]) .screen-body[data-refresh] { position: relative; z-index: 1; }
+.refresh-ind { position: absolute; left: 0; right: 0; height: 56px; z-index: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; }
+.refresh-ind .sun-loader i { animation-play-state: running; }
+
+/* ───────── Phone tier: content components ───────── */
+.phone:where([data-phone]) .chips {
+  display: flex; align-items: center; gap: 8px; min-height: 48px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity;
+  scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px;
+  mask-image: linear-gradient(to right, var(--foreground) calc(100% - 32px), transparent); -webkit-mask-image: linear-gradient(to right, var(--foreground) calc(100% - 32px), transparent);
+}
+.phone:where([data-phone]) .chips::-webkit-scrollbar { display: none; }
+.phone:where([data-phone]) .chips > * { flex: none; scroll-snap-align: start; }
+.phone:where([data-phone]) .search { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 2px 0 16px; border-radius: 999px; background: var(--muted); color: var(--foreground); flex: 1; min-width: 0; transition: box-shadow var(--m-fast); }
+.phone:where([data-phone]) .search:focus-within { box-shadow: inset 0 0 0 2px var(--focus); }
+.phone:where([data-phone]) .search > i { font-size: 20px; color: var(--muted-foreground); flex: none; }
+.phone:where([data-phone]) .search > input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-size: 16px; font-weight: 500; appearance: none; }
+.phone:where([data-phone]) .search > input::placeholder { color: var(--muted-foreground); opacity: 1; }
+.phone:where([data-phone]) .search > input::-webkit-search-cancel-button { display: none; }
+.search-clear { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--muted-foreground); display: grid; place-items: center; font-size: 20px; position: relative; }
+.search:has(> input:placeholder-shown) > .search-clear { visibility: hidden; }
+.search-cancel { display: none; flex: none; border: 0; background: none; padding: 0 4px; height: 44px; font-size: 17px; font-weight: 500; color: var(--primary); position: relative; }
+.search:focus-within + .search-cancel, .search-cancel:focus-visible { display: inline-flex; align-items: center; }
+
+/* Media hero: full bleed at the top of a pushed screen, running under the status bar. */
+.phone:where([data-phone]) .screen:has(> .screen-body > .media-hero:first-child) { padding-top: 0; }
+.phone:where([data-phone]) .media-hero { position: relative; height: 340px; margin: -8px -20px 0; overflow: hidden; background: var(--muted); flex: none; }
+.phone:where([data-phone]) .media-hero > :is(img, svg, picture, video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.phone:where([data-phone]) .media-hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, color-mix(in oklch, var(--device) 55%, transparent), color-mix(in oklch, var(--device) 0%, transparent) 45%),
+              linear-gradient(to bottom, color-mix(in oklch, var(--device) 40%, transparent), color-mix(in oklch, var(--device) 0%, transparent) 30%);
+}
+.phone:where([data-phone]) .media-hero .pager[aria-hidden="true"] { position: absolute; left: 0; right: 0; bottom: 16px; z-index: 1; --pager-ink: var(--on-feature); }
+.float-bar { position: absolute; z-index: 6; top: calc(var(--safe-top, 0px) + 4px); left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; }
+.float-bar > * { pointer-events: auto; }
+.float-bar > :only-child:not(.float-btn[data-back]) { margin-inline-start: auto; }
+/* M7. On a media-hero screen, once the hero has scrolled out from under the floating bar (the kit sets
+   [data-hero-gone] on the screen, in step with the status bar), the bar gets a --background veil from the top of the
+   screen to 4px below the buttons, like the compact bar on a hero-head screen, so text never scrolls under the
+   status bar or the floating buttons. */
+.phone:where([data-phone]) .screen > .float-bar::before {
+  content: ""; position: absolute; z-index: -1; left: -16px; right: -16px; top: calc(-1 * (var(--safe-top, 0px) + 4px)); bottom: -4px;
+  background: var(--background); opacity: 0; pointer-events: none; transition: opacity var(--m-base) var(--ease-out);
+}
+.phone:where([data-phone]) .screen[data-hero-gone] > .float-bar::before { opacity: 1; }
+.float-btn {
+  width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; display: inline-grid; place-items: center; position: relative;
+  font-size: 22px; color: var(--foreground); background: color-mix(in oklch, var(--card) 86%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: var(--shadow-float); transition: transform var(--m-fast) var(--ease-out);
+}
+.float-btn:active { transform: scale(.94); }
+
+/* FAB: floats 12px above the tab bar (or the home indicator); the body gets room for it. */
+.fab {
+  position: absolute; z-index: 9; right: 20px; bottom: calc(var(--safe-bottom, 0px) + 12px); width: 56px; height: 56px; border: 0; border-radius: 50%;
+  display: grid; place-items: center; font-size: 26px; background: var(--primary); color: var(--primary-foreground); box-shadow: var(--shadow-float);
+  transition: transform var(--m-fast) var(--ease-out);
+}
+.fab:active { transform: scale(.94); }
+.phone:where([data-phone]) .screen[data-tab] .fab { bottom: 98px; }
+.phone:where([data-phone]) .screen:has(.fab) .screen-body { padding-bottom: calc(var(--safe-bottom, 0px) + 84px); }
+.phone:where([data-phone]) .screen[data-tab]:has(.fab) .screen-body { padding-bottom: 170px; }
+
+/* Pager: an indicator only (aria-hidden="true"); the current dot carries data-current. */
+.pager[aria-hidden="true"] { display: flex; justify-content: center; align-items: center; gap: 6px; height: 12px; --pager-ink: var(--foreground); }
+.pager[aria-hidden="true"] > * { width: 7px; height: 7px; flex: none; border-radius: 4px; background: color-mix(in oklch, var(--pager-ink) 30%, transparent); transition: background-color var(--m-base); }
+.pager[aria-hidden="true"] > [data-current] { width: 18px; background: var(--pager-ink); }
+
+/* Completion template: .payoff on a screen. Art, a 34/800 title, a 16px line, up to three figures, one action. */
+.phone:where([data-phone]) .screen.payoff > .screen-body { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; }
+.payoff-art { display: grid; place-items: center; min-height: 140px; margin-bottom: 8px; }
+/* .payoff-art.bleed: full-bleed at the top of the screen, under the status bar (set data-statusbar="light" on the
+   screen when the art is dark). Height --art-h (300px). Its content (an image, an svg scene, a .media-hero) fills it;
+   the title, line, figures and action stay centred in the space below. */
+.phone:where([data-phone]) .screen.payoff:has(> .screen-body > .payoff-art.bleed:first-child) { padding-top: 0; }
+.phone:where([data-phone]) .screen.payoff > .screen-body:has(> .payoff-art.bleed:first-child) { justify-content: flex-start; padding-top: 0; }
+.phone:where([data-phone]) .screen.payoff > .screen-body > .payoff-art.bleed:first-child + * { margin-top: auto; }
+.phone:where([data-phone]) .screen.payoff > .screen-body:has(> .payoff-art.bleed:first-child) > :last-child { margin-bottom: auto; }
+.payoff-art.bleed {
+  align-self: stretch; flex: none; height: var(--art-h, 300px); min-height: 0; margin: 0 -20px 8px; position: relative; overflow: hidden;
+  display: block; background: var(--device);
+}
+.payoff-art.bleed > :is(img, svg, picture, video, canvas, .media-hero) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; object-fit: cover; }
+.payoff-art.bleed::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in oklch, var(--device) 40%, transparent), color-mix(in oklch, var(--device) 0%, transparent) 30%),
+              linear-gradient(to top, var(--background), color-mix(in oklch, var(--background) 0%, transparent) 28%);
+}
+.payoff-art[data-earned] .v-tick circle { fill: var(--luminary); }
+.payoff-art[data-earned] .v-tick path { stroke: var(--luminary-foreground); }
+.payoff-title { font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; text-wrap: balance; }
+.payoff-sub { font-size: 16px; color: var(--muted-foreground); max-width: 30ch; text-wrap: pretty; }
+.payoff-stats { display: flex; justify-content: center; gap: 32px; margin-top: 16px; }
+.payoff-stats > * { display: grid; gap: 2px; justify-items: center; }
+.payoff-stats > * > :first-child { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.payoff-stats > * > :not(:first-child) { font-size: 13px; color: var(--muted-foreground); }
+
+/* ───────── Layout primitives (mobile-layouts.md, Part A) ─────────
+   Scoped to .phone. Colours are tokens or color-mix of tokens; sizes from the phone type and spacing scales. */
+
+/* A1. Tones. data-tone on a tile, rail card, quick-action well or large row icon sets --tone-fill and --tone-ink.
+   Categories: 1, 2, 3, soft, deep. Status only: danger, caution. Every pair is measured at 4.5:1 or more (see the report). */
+.phone :where(.tile, .rail-card, .quick-well, .row-icon.lg) { --tone-fill: var(--card); --tone-ink: var(--foreground); }
+/* The pairs are resolved on .phone, above any .feature remap, so a toned element inside a .hero-head or .promo keeps
+   the page's values (a custom property's var() is substituted where it is declared). soft is --muted; deep is
+   --feature in Dawn and --feature-3 in Night, so no two category fills are the same colour. Do not put deep inside a
+   feature block: in Dawn its fill equals the block. --caution is a light amber in both themes: its ink is the device
+   colour (the darkest token) pulled a fifth toward the caution hue. */
+.phone {
+  --tone-1-fill: var(--chart-1); --tone-1-ink: var(--foreground);
+  --tone-2-fill: var(--chart-2); --tone-2-ink: var(--avatar-2-foreground);
+  --tone-3-fill: var(--chart-3); --tone-3-ink: var(--primary-foreground);
+  --tone-soft-fill: var(--muted); --tone-soft-ink: var(--foreground);
+  --tone-deep-fill: var(--feature); --tone-deep-ink: var(--on-feature);
+  --tone-danger-fill: var(--danger); --tone-danger-ink: var(--danger-foreground);
+  --tone-caution-fill: var(--caution); --tone-caution-ink: color-mix(in oklch, var(--device) 80%, var(--caution-ink));
+}
+:root[data-theme="night"] .phone { --tone-deep-fill: var(--feature-3); }
+.phone [data-tone="1"] { --tone-fill: var(--tone-1-fill); --tone-ink: var(--tone-1-ink); }
+.phone [data-tone="2"] { --tone-fill: var(--tone-2-fill); --tone-ink: var(--tone-2-ink); }
+.phone [data-tone="3"] { --tone-fill: var(--tone-3-fill); --tone-ink: var(--tone-3-ink); }
+.phone [data-tone="soft"] { --tone-fill: var(--tone-soft-fill); --tone-ink: var(--tone-soft-ink); }
+.phone [data-tone="deep"] { --tone-fill: var(--tone-deep-fill); --tone-ink: var(--tone-deep-ink); }
+.phone [data-tone="danger"] { --tone-fill: var(--tone-danger-fill); --tone-ink: var(--tone-danger-ink); }
+.phone [data-tone="caution"] { --caution-on: var(--tone-caution-ink); --tone-fill: var(--tone-caution-fill); --tone-ink: var(--tone-caution-ink); }
+/* Small chips and badges read a tone too (a danger chip in a hero split, for example). */
+.phone :where(.chip, .badge):where([data-tone="1"], [data-tone="2"], [data-tone="3"], [data-tone="soft"], [data-tone="deep"], [data-tone="danger"], [data-tone="caution"]) {
+  background: var(--tone-fill); color: var(--tone-ink); box-shadow: none;
+}
+/* Specificity is kept at (0,1,0) (the base .chip rule's), so a selected chip (aria-pressed, aria-checked) still shows
+   its selected fill, and an unknown tone value falls back to the plain chip. Hover keeps the tone on an unselected chip. */
+.phone :where(.chip, .badge):where([data-tone="1"], [data-tone="2"], [data-tone="3"], [data-tone="soft"], [data-tone="deep"], [data-tone="danger"], [data-tone="caution"]):where(:not([aria-pressed="true"], [aria-checked="true"])):hover { background: var(--tone-fill); }
+/* Untoned tiles and rail cards inside a .feature screen or block read as tiles: --feature-2 with on-feature text. */
+.phone .feature :is(.tile, .rail-card):not([data-tone], .media, .photo) { --tone-fill: var(--feature-2); --tone-ink: var(--on-feature); box-shadow: none; }
+.phone .feature .tile:not([data-tone]) .tile-icon { background: var(--feature-3); color: var(--on-feature); }
+
+/* A2. Hero head and overlap sheet. The first thing in a root screen's body: full-bleed, under the status bar, on the
+   .feature remap. The kit moves the large navbar title into it (.hero-title) and fades the compact bar in once the
+   hero has scrolled under it; the status bar is light while the hero is under it. */
+.phone:where([data-phone]) .screen:has(> .screen-body > .hero-head:first-child) { padding-top: 0; }
+.phone:where([data-phone]) .screen:has(> .screen-body > .hero-head:first-child) > .navbar-compact {
+  position: absolute; top: 0; left: 0; right: 0; padding-top: var(--safe-top); min-height: calc(var(--safe-top) + 44px); z-index: 4;
+  opacity: var(--collapse, 0); background: var(--background);
+}
+.phone:where([data-phone]) .screen:has(> .screen-body > .hero-head:first-child) > .navbar-compact:not([data-shown]) { pointer-events: none; }
+.phone:where([data-phone]) .screen:has(> .screen-body > .hero-head:first-child) > .navbar-compact .navbar-compact-title { opacity: 1; }
+.phone .hero-head {
+  margin: -8px -20px 0; padding: calc(var(--safe-top) + 12px) 20px 48px; display: grid; gap: 16px;
+  background: var(--feature); color: var(--on-feature); border-radius: 0;
+}
+.phone .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.phone .hero-top > :last-child:not(:first-child) { display: flex; gap: 4px; }
+.phone .hero-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.phone .hero-who .avatar { width: 40px; height: 40px; font-size: 15px; }
+.phone .hero-greet { display: block; font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+.phone .hero-name { display: block; font-size: 17px; font-weight: 700; line-height: 1.25; }
+.phone .hero-title { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; color: var(--on-feature); margin: 0; }
+.phone .hero-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.phone .hero-split > * { background: var(--feature-2); border-radius: 16px; padding: 12px; display: grid; gap: 4px; align-content: start; }
+.phone .hero-split > * > i { font-size: 18px; line-height: 1; }
+.phone .hero-split > * > :is(span, small):not(.chip, .badge), .phone .hero-split-label { font-size: 13px; color: var(--muted-foreground); }
+.phone .hero-split > * > :is(b, strong), .phone .hero-split-value { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.phone .hero-split > * > .chip { justify-self: start; }
+.phone .overlap {
+  position: relative; z-index: 1; margin: -24px -20px 0; padding: 24px 20px 0; background: var(--background);
+  border-radius: 28px 28px 0 0; min-height: calc(100% - 24px);
+}
+.phone .overlap > .section-head:first-child { margin-top: 0; }
+/* I1. In a hero head or feature block --primary is the luminary; a plain meter there is not a luminary control, so it
+   fills with on-feature ink on a --feature-2 track. .meter.lum and an earned meter keep the luminary. */
+.phone :is(.hero-head, .feature) .meter:not(.lum, [data-earned]) { background: var(--feature-2); }
+.phone :is(.hero-head, .feature) .meter:not(.lum, [data-earned]) > span { background: var(--on-feature); }
+
+/* A3. Hero figure: one big centred number. */
+.phone .hero-figure { display: grid; justify-items: center; text-align: center; gap: 4px; }
+.phone .hero-figure-label { font-size: 15px; font-weight: 500; color: var(--muted-foreground); }
+.phone .hero-figure-value { font-size: 56px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+/* A unit beside the value: <span class="hero-figure-value"><span>112.4</span><span class="hero-figure-unit">km</span></span>.
+   Run V.ticker on the number span, not the value, so the unit survives. Inline, so it sits on the value's baseline. */
+.phone .hero-figure-unit { display: inline-block; margin-inline-start: 4px; font-size: 20px; font-weight: 700; letter-spacing: 0; color: var(--muted-foreground); }
+.phone .hero-figure.xl .hero-figure-value { font-size: 84px; }
+.phone .hero-figure-sub { font-size: 15px; font-weight: 500; color: var(--muted-foreground); }
+.phone .hero-figure > .chip.sm { margin-top: 4px; }
+/* M11. A hero figure standing on its own in a screen body (not in a .hero-head): 8px above and below, 24px before
+   the next block. */
+.phone .screen-body > .hero-figure { padding-block: 8px; }
+.phone .screen-body > .hero-figure + * { margin-top: 24px; }
+
+/* A4. Rail: a horizontal scroller that bleeds to the screen edges. Drag it with the mouse (the kit scrolls it), the
+   wheel, touch (native) or the keyboard (focus scrolls the card into view). */
+.phone .rail {
+  display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; margin-inline: -20px; padding: 4px 20px;
+  scroll-padding-inline: 20px; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+}
+.phone .rail::-webkit-scrollbar { display: none; }
+.phone .rail.is-dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.phone .rail.lg { --rail-w: 260px; }
+.phone .rail-card {
+  flex: 0 0 var(--rail-w, 160px); scroll-snap-align: start; background: var(--tone-fill); color: var(--tone-ink);
+  border: 0; border-radius: 20px; padding: 16px; display: grid; gap: 8px; align-content: start; text-align: start;
+  font: inherit; text-decoration: none; position: relative; -webkit-user-drag: none;
+}
+.phone .rail-card:not([data-tone]) { box-shadow: inset 0 0 0 1px var(--border); }
+.phone .rail-card img { -webkit-user-drag: none; }
+.phone .rail-card-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.phone .rail-card-label { font-size: 13px; font-weight: 500; color: var(--tone-ink); }
+.phone .rail-card:not([data-tone]) .rail-card-label { color: var(--muted-foreground); }
+.phone .rail-card .ring { justify-self: start; }
+.phone .rail-card .ring .ring-label { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.phone .rail-card.media { padding: 0 0 16px; box-shadow: none; background: none; color: inherit; }
+.phone .rail-card.media > :is(img, svg, picture, .rail-card-media) {
+  width: 100%; aspect-ratio: 4 / 3; height: auto; border-radius: 14px; object-fit: cover; display: block; background: var(--ridge-placeholder);
+}
+.phone .rail-card-title { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.phone .rail-card-sub { font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+.phone .rail-card.media > :is(.rail-card-title, .rail-card-sub) { padding-inline: 2px; }
+
+/* A5. Tiles. */
+.phone .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.phone .tiles.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.phone .tiles.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.phone .tile {
+  background: var(--tone-fill); color: var(--tone-ink); border: 0; border-radius: 20px; padding: 16px; min-height: 104px;
+  display: grid; gap: 8px; align-content: start; text-align: start; font: inherit; text-decoration: none; position: relative;
+}
+.phone .tile:not([data-tone]) { box-shadow: inset 0 0 0 1px var(--border); }
+.phone .tiles.c3 > .tile { min-height: 96px; }
+.phone .tiles.c4 > .tile { min-height: 88px; padding: 12px; }
+/* M12. A pressable or checkable tile or rail card, when selected: a 2px inset ring. Untoned: --primary; inside a
+   feature block (where --primary is the luminary) on-feature ink. Toned (data-tone): the tone's own ink, because a
+   --primary ring vanishes on a dark fill (tone 3 measured 1.2:1 in Dawn, 1.06:1 in Night); the ink clears its fill by
+   text contrast in every theme and palette. */
+.phone :is(.tile, .rail-card):is([aria-pressed="true"], [aria-checked="true"]) { box-shadow: inset 0 0 0 2px var(--primary); }
+.phone .feature :is(.tile, .rail-card):is([aria-pressed="true"], [aria-checked="true"]) { box-shadow: inset 0 0 0 2px var(--on-feature); }
+.phone :is(.tile, .rail-card)[data-tone]:is([aria-pressed="true"], [aria-checked="true"]) { box-shadow: inset 0 0 0 2px var(--tone-ink); }
+.phone :is(button, a).tile { min-width: 44px; cursor: pointer; }
+.phone .tile-icon { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: var(--muted); color: var(--primary); }
+.phone .tile[data-tone] .tile-icon { background: color-mix(in oklch, var(--tone-ink) 14%, var(--tone-fill)); color: var(--tone-ink); }
+.phone .tile-value { font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.phone .tiles.c3 .tile-value { font-size: 17px; }
+.phone .tile-label { font-size: 13px; font-weight: 500; color: var(--tone-ink); }
+.phone .tile-bar { display: block; height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in oklch, var(--tone-ink) 18%, var(--tone-fill)); margin-top: auto; }
+.phone .tile-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--tone-ink); transform-origin: 0 50%; transform: scaleX(var(--value, 0)); transition: transform var(--m-stage) var(--ease-out); }
+.phone .tiles.stats > .tile { justify-items: center; text-align: center; align-content: center; }
+.phone .tile.photo { padding: 0; background: none; box-shadow: none; color: inherit; min-height: 0; gap: 4px; }
+.phone .tile.photo > :is(img, svg, picture, .tile-media):first-child {
+  width: 100%; aspect-ratio: 1 / 1; height: auto; border-radius: 20px; object-fit: cover; display: block; background: var(--ridge-placeholder); margin-bottom: 4px;
+}
+/* A photo tile or a rail card with a .float-btn cannot be a button: make the title a link and stretch it over the card.
+   <div class="tile photo"><img …><a class="tile-title tile-link" href="…">Name</a><span class="tile-sub">…</span><button class="float-btn">…</button></div>
+   <div class="rail-card media"><img …><a class="rail-card-title tile-link" href="…">Name</a><span class="rail-card-sub">…</span><button class="float-btn">…</button></div> */
+.phone :is(.tile.photo, .rail-card) > .tile-link { color: inherit; text-decoration: none; }
+.phone :is(.tile.photo, .rail-card) > .tile-link::after { content: ""; position: absolute; inset: 0; border-radius: 20px; }
+.phone :is(.tile.photo, .rail-card) > .tile-link:focus-visible { outline: none; }
+.phone :is(.tile.photo, .rail-card) > .tile-link:focus-visible::after { outline: 2px solid var(--focus); outline-offset: 2px; }
+.phone :is(.tile.photo, .rail-card) > .float-btn { z-index: 1; }
+.phone :is(.tile.photo, .rail-card) > .float-btn { position: absolute; top: 8px; right: 8px; }
+.phone .tile-title { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.phone .tile-sub { font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+
+/* A6. Quick actions: up to five equal columns, each a well above a label. */
+.phone .quick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.phone .quick > :is(button, a) {
+  display: grid; justify-items: center; align-content: start; gap: 8px; min-height: 72px; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer;
+}
+.phone .quick > * > :not(.quick-well) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.phone .quick-well { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; font-size: 24px; background: var(--tone-fill); color: var(--tone-ink); }
+.phone .quick-well:not([data-tone]) { background: var(--accent); color: var(--primary); }
+.phone .hero-head .quick-well:not([data-tone]) { background: var(--feature-2); color: var(--on-feature); }
+.phone .quick > :is(button, a):active .quick-well { transform: scale(.94); }
+.phone .quick-well { transition: transform var(--m-fast) var(--ease-out); }
+
+/* A7. Month head and day strip. */
+.phone .month-head { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.phone .month-head > :is(h3, h4, .month-title, strong) { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; margin: 0; }
+.phone .day-strip { display: flex; gap: 8px; overflow-x: auto; margin-inline: -20px; padding: 4px 20px; scroll-padding-inline: 20px; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+.phone .day-strip::-webkit-scrollbar { display: none; }
+.phone .day {
+  flex: 0 0 48px; height: 72px; border: 0; border-radius: 16px; background: var(--card); color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--border); display: grid; justify-items: center; align-content: center; gap: 2px; padding: 0; font: inherit; cursor: pointer;
+}
+.phone .day > :first-child, .phone .day-dow { font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+.phone .day > :nth-child(2), .phone .day-num { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+/* A week (7 days or fewer) shares the width and does not scroll; more than 7 days are 48 wide and scroll. */
+.phone .day-strip:not(:has(> :nth-child(8))) { gap: 6px; }
+.phone .day-strip:not(:has(> :nth-child(8))) > .day { flex: 1 1 0; min-width: 44px; }
+.phone .day::after { content: ""; width: 6px; height: 6px; border-radius: 50%; visibility: hidden; }
+.phone .day.today::after { visibility: visible; background: var(--primary); }
+.phone .day[data-marked]:not(.today)::after { visibility: visible; box-shadow: inset 0 0 0 1.5px var(--primary); }
+.phone .day[aria-checked="true"] { background: var(--primary); color: var(--primary-foreground); box-shadow: none; }
+.phone .day[aria-checked="true"] > :first-child, .phone .day[aria-checked="true"] .day-dow { color: var(--primary-foreground); }
+.phone .day[aria-checked="true"].today::after { background: var(--primary-foreground); }
+.phone .day[aria-checked="true"][data-marked]:not(.today)::after { box-shadow: inset 0 0 0 1.5px var(--primary-foreground); }
+
+/* A8. Identity: a centred photo or avatar, name and role. */
+.phone .identity { display: grid; justify-items: center; text-align: center; gap: 8px; padding-top: 8px; }
+.phone .identity > :is(img, .avatar):first-child { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; }
+.phone .identity-name { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; margin: 0; }
+.phone .identity-sub { font-size: 15px; font-weight: 500; color: var(--muted-foreground); }
+.phone .identity > .chips { justify-content: center; }
+.avatar.xl { width: 96px; height: 96px; font-size: 34px; font-weight: 700; }
+
+/* A9. Promo card: a .feature block with text on the start side and art fading in from the end side. */
+.phone .feature.promo { position: relative; overflow: hidden; border-radius: 24px; padding: 20px; min-height: 168px; display: flex; align-items: center; }
+.phone .promo-body { position: relative; z-index: 1; max-width: 62%; display: grid; gap: 8px; justify-items: start; }
+.phone .promo-eyebrow { font-size: 13px; font-weight: 500; color: var(--on-feature-muted); }
+.phone .promo-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin: 0; }
+.phone .promo.lg .promo-title { font-size: 28px; }
+.phone .promo-sub { font-size: 15px; font-weight: 500; line-height: 1.35; }
+.phone .promo-body > .btn { margin-top: 4px; }
+.phone .promo-art {
+  position: absolute; top: 0; bottom: 0; inset-inline-end: 0; width: 46%; pointer-events: none;
+  mask-image: linear-gradient(to left, var(--foreground) 55%, transparent); -webkit-mask-image: linear-gradient(to left, var(--foreground) 55%, transparent);
+}
+.phone .promo-art > :is(img, svg, picture) { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* A10. Large row icon: 40px, tone fill and ink, separators inset to 68px. */
+.phone .row-icon.lg { width: 40px; height: 40px; border-radius: 12px; font-size: 20px; background: var(--muted); color: var(--primary); }
+.phone .row-icon.lg[data-tone] { background: var(--tone-fill); color: var(--tone-ink); }
+.phone .group > .row:has(> .row-icon.lg):not(:last-child)::before { left: 68px; }
+
+/* A11. Chip grid: equal columns (3, .c2, .c4), 44px chips, the chosen one on --primary. */
+.phone .chips.grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow: visible; margin-inline: 0; padding: 0; min-height: 0;
+  mask-image: none; -webkit-mask-image: none;
+}
+.phone .chips.grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.phone .chips.grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.phone .chips.grid > .chip { width: 100%; height: 44px; justify-content: center; padding-inline: 8px; min-width: 0; }
+.phone .chips.grid > .chip:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--primary); color: var(--primary-foreground); box-shadow: none; }
+
+/* Ridge-plane placeholder behind media and photo images: flat bands of the ridge tokens, no svg. */
+.phone { --ridge-placeholder: linear-gradient(to bottom, var(--ridge-1) 0 38%, var(--ridge-2) 38% 58%, var(--ridge-3) 58% 76%, var(--ridge-4) 76% 90%, var(--ridge-5) 90%); }
+
+/* A whole screen on the feature palette (a live screen): .screen.feature. --background follows, so the action bar,
+   scrims and fades match the screen. */
+.phone .screen.feature { --background: var(--feature); background: var(--background); }
+/* The luminary is for the one primary action, so the back link on a feature screen is on-feature, not --primary. */
+.phone .screen.feature :is(.navbar, .navbar-compact) .back { color: var(--on-feature); }
+
+/* .seg.block: a full-width segmented control (Week, Month, Year), each segment sharing the width, 44 high. */
+.phone .seg.block { display: grid; width: 100%; }
+.phone .seg.block > button { height: 44px; padding-inline: 8px; min-width: 0; }
+
+/* .check.task: a round task check, drawn at 24px inside a 48px hit area. <label class="check task"><input
+   type="checkbox" aria-label="…"><span class="box"></span></label>, usually first or last in a .row. */
+.phone .check.task { flex: none; width: 24px; height: 24px; min-height: 0; gap: 0; align-self: center; }
+.phone .check.task input { inset: 0; width: 100%; height: 100%; }
+.phone .check.task .box { width: 24px; height: 24px; border-radius: 50%; }
+.phone .check.task input:checked + .box::after { width: 11px; height: 6px; }
+.phone .check.task::after { content: ""; position: absolute; left: -12px; top: -12px; width: 48px; height: 48px; border-radius: 50%; }
+.phone .group > .row > .check.task:last-child { margin-inline-start: auto; }
+
+/* Narrow browsers: the stage stacks, phone first, and the desktop window keeps its main column usable. */
+@media (max-width: 759.98px) {
+  .mobile-stage { flex-direction: column; align-items: center; gap: 28px; padding: 16px 8px 96px; }
+  .try { padding-top: 0; max-width: 340px; width: 100%; padding-inline: 8px; }
+}
+/* The kit adds this menu button to every .window with a side; it only shows under 860px. */
+.window-menu { display: none; }
+@media (max-width: 859.98px) {
+  .window { margin: 8px 8px 76px; height: calc(100dvh - 84px); min-height: 520px; border-radius: 24px; padding: 6px; position: relative; }
+  /* html raises specificity above per-app column rules such as .window.cairn. */
+  html .window:not(.no-side) { grid-template-columns: minmax(0, 1fr); }
+  /* The side becomes an off-canvas drawer that slides over the main column. Closed, it is inert. */
+  html .window:not(.no-side) > .window-side {
+    position: absolute; z-index: 21; top: 6px; bottom: 6px; left: 6px; width: min(300px, calc(100% - 56px));
+    background: var(--sidebar); border-radius: 20px; box-shadow: inset 0 0 0 1px var(--border-strong), var(--shadow-float);
+    transform: translateX(calc(-100% - 12px)); opacity: 0;
+    transition: transform var(--m-slow) var(--ease-out), opacity var(--m-base) var(--ease-out);
+  }
+  html .window[data-drawer="open"] > .window-side { transform: none; opacity: 1; }
+  .window-scrim { position: absolute; inset: 0; z-index: 20; border-radius: inherit; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity var(--m-base) var(--ease-out); }
+  .window[data-drawer="open"] > .window-scrim { opacity: 1; pointer-events: auto; }
+  .window-menu { display: inline-grid; flex: none; }
+  .window-main { border-radius: 18px; }
+  .topbar { padding: 10px 12px; flex-wrap: wrap; }
+}
+@media (min-width: 860px) { .window-scrim { display: none; } }
+
+/* ───────── Prototype dock ───────── */
+.dock {
+  position: fixed; z-index: 95; left: 50%; bottom: 14px; translate: -50% 0; display: flex; align-items: center; gap: 4px; padding: 5px;
+  border-radius: 999px; background: var(--foreground); color: var(--background);
+}
+.dock-btn { height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: inherit; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: background-color var(--t-2); white-space: nowrap; }
+.dock-btn i { font-size: 17px; }
+.dock-btn.icon { width: 36px; padding: 0; justify-content: center; }
+.dock-btn:hover { background: color-mix(in oklch, var(--background) 14%, transparent); }
+.dock .seg { background: color-mix(in oklch, var(--background) 10%, transparent); }
+.dock .seg > button { height: 30px; padding: 0 14px; color: color-mix(in oklch, var(--background) 62%, transparent); }
+.dock .seg > button[aria-selected="true"] { color: var(--foreground); }
+.dock .seg-pill { background: var(--background); }
+@media (max-width: 560px) { .dock-btn span { display: none; } .dock .seg > button { padding: 0 10px; } }
+
+/* ───────── Motion ───────── */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--m-slow); animation-timing-function: var(--ease-out); }
+/* Reduced motion: movement stops, but fades and color changes still run (quickly), so state changes stay visible.
+   Only opacity, color and background-color transition; transform changes snap. Spinners keep turning. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important;
+    transition-property: opacity, color, background-color !important; transition-duration: var(--m-fast) !important;
+    transition-delay: 0s !important; transition-timing-function: var(--ease-out) !important;
+  }
+  .spinner, .btn[aria-busy="true"]::after { animation-duration: .7s !important; animation-iteration-count: infinite !important; }
+}

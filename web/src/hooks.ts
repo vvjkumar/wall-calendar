@@ -1,0 +1,64 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from './lib/api';
+import { buildWeather, type Wx } from './lib/weather';
+import type { AppState, CalEvent } from './lib/types';
+
+export function useInterval(fn: () => void, ms: number) {
+  const ref = useRef(fn); ref.current = fn;
+  useEffect(() => { const id = setInterval(() => ref.current(), ms); return () => clearInterval(id); }, [ms]);
+}
+
+/** The current time, ticking every few seconds. */
+export function useNow(ms = 5000) {
+  const [now, set] = useState(() => new Date());
+  useInterval(() => set(new Date()), ms);
+  return now;
+}
+
+/** Tasks, groceries and settings from the server, refreshed every 30 seconds so a phone and the wall stay in step. */
+export function useAppState() {
+  const [state, setState] = useState<AppState | null>(null);
+  const [offline, setOffline] = useState(false);
+  const load = useCallback(async () => {
+    try { setState(await api.get<AppState>('/api/state')); setOffline(false); } catch { setOffline(true); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  useInterval(load, 30_000);
+  return { state, setState, reload: load, offline };
+}
+
+export function useWeather(enabled: boolean, version: string) {
+  const [wx, setWx] = useState<Wx | null>(null);
+  const load = useCallback(async () => {
+    if (!enabled) { setWx(null); return; }
+    try { setWx(buildWeather(await api.get('/api/weather'))); } catch { /* keep the last good forecast on screen */ }
+  }, [enabled, version]);
+  useEffect(() => { load(); }, [load]);
+  useInterval(load, 10 * 60_000);
+  return wx;
+}
+
+/** Events between two dates, refreshed every 5 minutes. */
+export function useEvents(from: Date, to: Date, version: string) {
+  const [events, setEvents] = useState<CalEvent[]>([]);
+  const key = `${from.toISOString()}|${to.toISOString()}|${version}`;
+  const load = useCallback(async () => {
+    try { setEvents(await api.get<CalEvent[]>(`/api/events?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`)); } catch { /* keep what we have */ }
+  }, [key]);
+  useEffect(() => { load(); }, [load]);
+  useInterval(load, 5 * 60_000);
+  return events;
+}
+
+/** Keeps a wall display awake and refreshes the page once a night so it never drifts. */
+export function useKiosk() {
+  useEffect(() => {
+    let lock: { release(): Promise<void> } | null = null;
+    const ask = async () => { try { lock = await (navigator as any).wakeLock?.request('screen'); } catch { /* not supported or denied */ } };
+    ask();
+    const vis = () => { if (document.visibilityState === 'visible') ask(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => { document.removeEventListener('visibilitychange', vis); lock?.release(); };
+  }, []);
+  useInterval(() => { const d = new Date(); if (d.getHours() === 3 && d.getMinutes() < 2 && performance.now() > 10 * 60_000) location.reload(); }, 60_000);
+}

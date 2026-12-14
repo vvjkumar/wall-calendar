@@ -1,0 +1,11 @@
+{
+  "name": "Homeboard",
+  "short_name": "Homeboard",
+  "description": "A household wall display: calendar, weather, tasks and groceries.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#eaf2fd",
+  "theme_color": "#eaf2fd",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

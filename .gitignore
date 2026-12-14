@@ -1,2 +1,8 @@
+node_modules/
+dist/
+data/
+data-demo/
+.env
 .build/
 .DS_Store
+*.log

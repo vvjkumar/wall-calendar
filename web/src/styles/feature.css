@@ -1,0 +1,16 @@
+/* The featured block: one per view. It remaps the palette for everything inside it.
+   Dawn: the night palette inside the light page, with the coral light. Night: one tone step up. */
+.feature {
+  --card: var(--feature); --muted: var(--feature-2); --accent: var(--feature-3);
+  --border: var(--feature-3); --border-strong: var(--feature-3); --input: var(--feature-2);
+  --foreground: var(--on-feature); --muted-foreground: var(--on-feature-muted);
+  --primary: var(--luminary); --primary-foreground: var(--luminary-foreground);
+  --secondary: var(--feature-3); --secondary-foreground: var(--on-feature);
+  --positive: var(--luminary);
+  --ring: color-mix(in oklch, var(--luminary) 55%, transparent);
+  /* Derived tokens again, so they resolve against the remapped values above, not the page's. */
+  --focus: var(--primary);
+  /* 85% (not 72%): the feature's control fill is close to its card, so the edge needs more weight to reach 3:1. */
+  --control-edge: color-mix(in oklch, var(--muted-foreground) 85%, var(--card));
+  background: var(--feature); color: var(--on-feature);
+}
