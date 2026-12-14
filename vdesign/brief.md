@@ -1,0 +1,22 @@
+# Brief: Homeboard
+- **App:** a wall-mounted household dashboard that replaces the stock Apollo Sign app on a large Android touchscreen. Resizable widgets on one screen.
+- **Audience:** one household (Vishal, Maya, Arjun in the sample), glancing from across the room and tapping at arm's length.
+- **Surfaces:** desktop only (a landscape web app, 1920 x 1080 and up; it scrolls on smaller windows). No landing, no phone.
+- **Mode:** design mode. The deliverable is the samples, not the app. Light (Dawn) is the default in all three.
+- **Widgets:**
+  - Tasks: backlog, tagged Today or This week, assignable to a person, tick to finish.
+  - Groceries: shared list, add with Enter, tick to cross off, clear ticked.
+  - Calendar: full month plus this week's events.
+  - Weather: now, hourly in 3-hour steps for the rest of today, and the week ahead.
+  - Car and home (Tesla): charge, range, last charge, solar, Powerwall. Later; shown in Option B only.
+  - Setup: sign in with Google, add people, choose calendars, weather location and units.
+- **Resizing:** Edit layout, then drag a widget's corner. 12 x 6 grid, neighbours flow around it, saved in the browser.
+- **Options:**
+  - A, Bento: three columns, weather is the feature plane. Palette `sage`.
+  - B, Today: one big "now" band, today's timeline, tasks by person. Palette `canyon`.
+  - C, Week: seven day columns with weather per day, month and lists in a side rail. Palette `tidewater`.
+- **Luminary:** one per view, on "Quick add". Setup carries it on "Continue with Google".
+- **Hosting:** not Vercel. Runs as a local or self-hosted web app, shown full screen on the wall tablet.
+- **Likes:** light mode. **Dislikes:** the stock Apollo Sign design.
+- **Content stand-ins:** names (Maya, Arjun), events, tasks, groceries, 46 F weather and the Tesla numbers are invented for the sample.
+- **Status:** draft, waiting for a pick.
