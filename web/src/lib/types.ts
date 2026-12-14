@@ -1,11 +1,14 @@
 export type Tag = 'today' | 'week' | 'backlog';
-export interface Task { id: string; title: string; tag: Tag; done: boolean; created: number }
-export interface Grocery { id: string; name: string; done: boolean; created: number }
+export interface Person { id: string; name: string; role: 'adult' | 'child'; tone: number; avatar: string | null; email: string | null }
+export interface Item { id: string; title: string; tag: Tag; done: boolean; doneAt: string | null; createdAt: string; assignees: string[] }
 export interface Place { name: string; lat: number; lon: number }
-export interface Settings { place?: Place; units: 'f' | 'c'; calendarIds: string[] }
+export interface Settings { place: Place | null; units: 'f' | 'c' }
+export interface CalendarRow { id: string; accountId: string; name: string; color: string | null; personId: string | null; enabled: boolean }
+export interface Account { id: string; email: string }
 export interface AppState {
-  tasks: Task[]; groceries: Grocery[]; settings: Settings; demo: boolean;
-  google: { configured: boolean; connected: boolean; email?: string };
+  people: Person[]; tasks: Item[]; groceries: Item[]; calendars: CalendarRow[]; accounts: Account[];
+  settings: Settings; google: { configured: boolean }; demo: boolean;
 }
-export interface CalEvent { id: string; calendarId: string; title: string; start: string; end: string; allDay: boolean; location?: string }
-export interface CalendarInfo { id: string; name: string; primary: boolean; color?: string }
+export interface Me { authenticated: boolean; kind: 'person' | 'display' | null; email?: string; name?: string; googleConfigured: boolean; demo: boolean }
+export interface CalEvent { id: string; calendarId: string; personId: string | null; title: string; start: string; end: string; allDay: boolean; location?: string }
+export interface Device { id: string; name: string; created_at: string; last_seen: string | null }

@@ -1,0 +1,247 @@
+// The Homeboard API. Runs as one Express app: locally (server/index.ts) or as a single Vercel Function (api/index.ts).
+import express from 'express';
+import type { NextFunction, Request, Response } from 'express';
+import crypto from 'node:crypto';
+import { query, ready, getSetting, setSetting } from './db.js';
+import { randomCode, randomToken, sign, uid, verify, type Session } from './secure.js';
+import * as google from './google.js';
+import { demoEvents, seedDemo } from './demo.js';
+
+const DEMO = process.env.DEMO === '1';
+const COOKIE = 'hb_session', STATE = 'hb_state';
+const TAGS = ['today', 'week', 'backlog'];
+
+declare module 'express-serve-static-core' { interface Request { auth?: Session } }
+
+const text = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max);
+const wrap = (fn: (req: Request, res: Response, next: NextFunction) => unknown) => (req: Request, res: Response, next: NextFunction) => Promise.resolve(fn(req, res, next)).catch(next);
+const secureCookies = () => google.baseUrl().startsWith('https');
+const cookie = (req: Request, name: string) => (req.headers.cookie || '').split(/;\s*/).map(c => c.split('=')).find(([k]) => k === name)?.[1];
+const setCookie = (res: Response, name: string, value: string, seconds: number) =>
+  res.append('Set-Cookie', `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${seconds}${secureCookies() ? '; Secure' : ''}`);
+const clearCookie = (res: Response, name: string) => res.append('Set-Cookie', `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+
+async function allowed(email: string) {
+  const env = (process.env.ALLOWED_EMAILS || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
+  if (env.includes(email)) return true;
+  return (await query('select 1 from people where lower(email) = $1 limit 1', [email])).length > 0; // anyone added to the family with an email
+}
+
+export const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '400kb' }));
+app.use(wrap(async (_req, _res, next) => { await ready; if (DEMO) await seedDemo(); next(); }));
+
+/* ───────── Who is asking: a signed-in person, or a paired display ───────── */
+app.use(wrap(async (req, _res, next) => {
+  if (DEMO) { req.auth = { t: 'u', id: 'demo', email: 'demo@local', name: 'Demo', exp: Infinity }; return next(); }
+  const s = verify(cookie(req, COOKIE));
+  if (s?.t === 'u' && s.email && (await allowed(s.email))) req.auth = s;
+  else if (s?.t === 'd') {
+    const r = await query('update devices set last_seen = now() where id = $1 returning id', [s.id]);
+    if (r.length) req.auth = s;
+  }
+  next();
+}));
+const needAuth: express.RequestHandler = (req, res, next) => (req.auth ? next() : void res.status(401).json({ error: 'sign-in required' }));
+const needUser: express.RequestHandler = (req, res, next) => (req.auth?.t === 'u' ? next() : void res.status(403).json({ error: 'sign in with Google to do this' }));
+
+app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.get('/api/me', (req, res) => res.json({
+  authenticated: !!req.auth, kind: req.auth?.t === 'd' ? 'display' : req.auth ? 'person' : null, email: req.auth?.email, name: req.auth?.name,
+  googleConfigured: google.configured(), demo: DEMO,
+}));
+
+/* ───────── Google sign-in ───────── */
+app.get('/auth/google', (req, res) => {
+  if (!google.configured()) return void res.status(501).send('Google sign-in is not set up yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (see the README).');
+  const mode = req.query.mode === 'calendar' ? 'calendar' : 'login';
+  if (mode === 'calendar' && req.auth?.t !== 'u') return void res.redirect('/auth/google?mode=login');
+  const state = randomToken();
+  setCookie(res, STATE, `${state}.${mode}`, 600);
+  res.redirect(google.authUrl(state, mode));
+});
+app.get('/auth/google/callback', wrap(async (req, res) => {
+  const { code, state, error } = req.query as Record<string, string>;
+  const [want, mode] = (cookie(req, STATE) || '').split('.');
+  clearCookie(res, STATE);
+  if (error) return void res.redirect('/?google=denied');
+  if (!code || !state || state !== want) return void res.status(400).send('Sign-in expired. Close this tab and try again.');
+  const id = await google.exchange(code);
+  if (mode === 'calendar') {
+    if (req.auth?.t !== 'u') return void res.redirect('/');
+    if (!id.refreshToken) return void res.status(400).send('Google did not return calendar access. Remove Homeboard at myaccount.google.com/permissions and try again.');
+    const accountId = await google.saveAccount(id.email, id.refreshToken, id.accessToken, id.expiresIn);
+    await google.syncCalendars(accountId);
+    return void res.redirect('/setup?calendars=connected');
+  }
+  if (!(await allowed(id.email))) return void res.status(403).send(`${id.email} is not on this household's list. Ask the owner to add you.`);
+  setCookie(res, COOKIE, sign({ t: 'u', id: id.email, email: id.email, name: id.name }, 90), 90 * 86400);
+  res.redirect('/');
+}));
+app.post('/auth/logout', (_req, res) => { clearCookie(res, COOKIE); res.json({ ok: true }); });
+
+/* ───────── Pairing a display (the wall tablet cannot sign in to Google inside an app) ───────── */
+app.post('/api/pair/start', wrap(async (_req, res) => {
+  await query('delete from pairings where expires_at < now()');
+  let code = randomCode();
+  while ((await query('select 1 from pairings where code = $1', [code])).length) code = randomCode();
+  const secret = randomToken();
+  await query("insert into pairings (code, secret, expires_at) values ($1, $2, now() + interval '10 minutes')", [code, secret]);
+  res.json({ code, secret, expiresIn: 600 });
+}));
+app.get('/api/pair/poll', wrap(async (req, res) => {
+  const code = text(req.query.code, 12), secret = text(req.query.secret, 80);
+  const r = await query('select * from pairings where code = $1 and expires_at > now()', [code]);
+  const a = Buffer.from(String(r[0]?.secret ?? '')), b = Buffer.from(secret);
+  if (!r.length || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return void res.json({ status: 'expired' });
+  if (!r[0].approved) return void res.json({ status: 'pending' });
+  const id = uid();
+  await query('insert into devices (id, name, last_seen) values ($1, $2, now())', [id, r[0].name || 'Wall display']);
+  await query('delete from pairings where code = $1', [code]);
+  setCookie(res, COOKIE, sign({ t: 'd', id, name: r[0].name }, 365), 365 * 86400);
+  res.json({ status: 'approved' });
+}));
+app.post('/api/pair/approve', needUser, wrap(async (req, res) => {
+  const r = await query('update pairings set approved = true, name = $2 where code = $1 and expires_at > now() returning code', [text(req.body.code, 12), text(req.body.name, 60) || 'Wall display']);
+  if (!r.length) return void res.status(404).json({ error: 'That code is not valid. It may have expired.' });
+  res.json({ ok: true });
+}));
+app.get('/api/devices', needUser, wrap(async (_req, res) => res.json(await query('select id, name, created_at, last_seen from devices order by created_at'))));
+app.delete('/api/devices/:id', needUser, wrap(async (req, res) => { await query('delete from devices where id = $1', [req.params.id]); res.json({ ok: true }); }));
+
+/* Everything below needs a signed-in person or a paired display. */
+app.use('/api', needAuth);
+
+/* ───────── State ───────── */
+const mapItem = (r: any) => ({ id: r.id, title: r.title ?? r.name, tag: r.tag ?? 'today', done: r.done, doneAt: r.done_at, createdAt: r.created_at, assignees: r.assignees || [] });
+async function loadState() {
+  const [people, tasks, groceries, calendars, accounts, place, units] = await Promise.all([
+    query('select id, name, role, tone, avatar, email from people order by sort, created_at'),
+    query(`select t.*, coalesce(array_agg(tp.person_id) filter (where tp.person_id is not null), '{}') as assignees
+           from tasks t left join task_people tp on tp.task_id = t.id
+           where not t.done or t.done_at > now() - interval '21 days' group by t.id order by t.created_at`),
+    query(`select g.*, coalesce(array_agg(gp.person_id) filter (where gp.person_id is not null), '{}') as assignees
+           from groceries g left join grocery_people gp on gp.grocery_id = g.id
+           where not g.done or g.done_at > now() - interval '21 days' group by g.id order by g.created_at`),
+    query('select id, account_id, name, color, person_id, enabled from calendars order by name'),
+    query('select id, email from google_accounts order by created_at'),
+    getSetting('place', null), getSetting('units', 'f'),
+  ]);
+  return {
+    people: people.map(p => ({ id: p.id, name: p.name, role: p.role, tone: p.tone, avatar: p.avatar, email: p.email })),
+    tasks: tasks.map(mapItem), groceries: groceries.map(mapItem),
+    calendars: calendars.map(c => ({ id: c.id, accountId: c.account_id, name: c.name, color: c.color, personId: c.person_id, enabled: c.enabled })),
+    accounts, settings: { place, units }, google: { configured: google.configured() }, demo: DEMO,
+  };
+}
+app.get('/api/state', wrap(async (_req, res) => res.json(await loadState())));
+
+/* ───────── Family ───────── */
+const IMG = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const avatar = (v: unknown) => (typeof v === 'string' && v.length < 150_000 && IMG.test(v) ? v : null);
+app.post('/api/people', wrap(async (req, res) => {
+  const name = text(req.body.name, 60); if (!name) return void res.status(400).json({ error: 'name required' });
+  const n = Number((await query('select count(*)::int as n from people'))[0].n);
+  const id = uid();
+  await query('insert into people (id, name, role, tone, avatar, email, sort) values ($1, $2, $3, $4, $5, $6, $7)',
+    [id, name, req.body.role === 'child' ? 'child' : 'adult', n % 6, avatar(req.body.avatar), text(req.body.email, 200).toLowerCase() || null, n]);
+  res.json({ id });
+}));
+app.patch('/api/people/:id', wrap(async (req, res) => {
+  const b = req.body, sets: string[] = [], vals: unknown[] = [req.params.id];
+  const add = (col: string, v: unknown) => { vals.push(v); sets.push(`${col} = $${vals.length}`); };
+  if (b.name !== undefined && text(b.name, 60)) add('name', text(b.name, 60));
+  if (b.role === 'adult' || b.role === 'child') add('role', b.role);
+  if (b.avatar !== undefined) add('avatar', avatar(b.avatar));
+  if (b.email !== undefined) add('email', text(b.email, 200).toLowerCase() || null);
+  if (sets.length) await query(`update people set ${sets.join(', ')} where id = $1`, vals);
+  res.json({ ok: true });
+}));
+app.delete('/api/people/:id', wrap(async (req, res) => { await query('delete from people where id = $1', [req.params.id]); res.json({ ok: true }); }));
+
+/* ───────── Tasks and groceries: the same shape, with one or several people on each ───────── */
+function listRoutes(path: string, table: 'tasks' | 'groceries', link: string, fk: string, textCol: 'title' | 'name') {
+  const setPeople = async (id: string, ids: unknown) => {
+    if (!Array.isArray(ids)) return;
+    await query(`delete from ${link} where ${fk} = $1`, [id]);
+    if (ids.length) await query(`insert into ${link} (${fk}, person_id) select $1, id from people where id = any($2::text[])`, [id, ids.map(String)]);
+  };
+  app.post(`/api/${path}`, wrap(async (req, res) => {
+    const label = text(req.body[textCol === 'title' ? 'title' : 'name']); if (!label) return void res.status(400).json({ error: `${textCol} required` });
+    const id = uid();
+    if (table === 'tasks') await query('insert into tasks (id, title, tag, created_by) values ($1, $2, $3, $4)', [id, label, TAGS.includes(req.body.tag) ? req.body.tag : 'today', req.auth?.email ?? null]);
+    else await query('insert into groceries (id, name, created_by) values ($1, $2, $3)', [id, label, req.auth?.email ?? null]);
+    await setPeople(id, req.body.assignees);
+    res.json({ id });
+  }));
+  app.patch(`/api/${path}/:id`, wrap(async (req, res) => {
+    const b = req.body, id = req.params.id;
+    if (typeof b.done === 'boolean') await query(`update ${table} set done = $2, done_at = $3 where id = $1`, [id, b.done, b.done ? new Date() : null]);
+    if (table === 'tasks' && TAGS.includes(b.tag)) await query('update tasks set tag = $2 where id = $1', [id, b.tag]);
+    if (b[textCol] !== undefined && text(b[textCol])) await query(`update ${table} set ${textCol} = $2 where id = $1`, [id, text(b[textCol])]);
+    await setPeople(id, b.assignees);
+    res.json({ ok: true });
+  }));
+  app.delete(`/api/${path}`, wrap(async (req, res) => { if (req.query.done === '1') await query(`delete from ${table} where done`); res.json({ ok: true }); }));
+  app.delete(`/api/${path}/:id`, wrap(async (req, res) => { await query(`delete from ${table} where id = $1`, [req.params.id]); res.json({ ok: true }); }));
+}
+listRoutes('tasks', 'tasks', 'task_people', 'task_id', 'title');
+listRoutes('groceries', 'groceries', 'grocery_people', 'grocery_id', 'name');
+
+/* ───────── Settings and calendars ───────── */
+app.put('/api/settings', wrap(async (req, res) => {
+  const b = req.body || {};
+  if (b.units === 'f' || b.units === 'c') await setSetting('units', b.units);
+  if (b.place && Number.isFinite(b.place.lat) && Number.isFinite(b.place.lon)) await setSetting('place', { name: text(b.place.name, 120) || 'Home', lat: Number(b.place.lat), lon: Number(b.place.lon) });
+  res.json({ ok: true });
+}));
+app.patch('/api/calendars/:id', wrap(async (req, res) => {
+  if (typeof req.body.enabled === 'boolean') await query('update calendars set enabled = $2 where id = $1', [req.params.id, req.body.enabled]);
+  if (req.body.personId !== undefined) await query('update calendars set person_id = $2 where id = $1', [req.params.id, req.body.personId || null]);
+  res.json({ ok: true });
+}));
+app.post('/api/accounts/:id/sync', needUser, wrap(async (req, res) => { await google.syncCalendars(req.params.id); res.json({ ok: true }); }));
+app.delete('/api/accounts/:id', needUser, wrap(async (req, res) => { await query('delete from google_accounts where id = $1', [req.params.id]); res.json({ ok: true }); }));
+
+app.get('/api/events', wrap(async (req, res) => {
+  const from = text(req.query.from, 40), to = text(req.query.to, 40);
+  if (!from || !to || isNaN(+new Date(from)) || isNaN(+new Date(to))) return void res.status(400).json({ error: 'from and to required' });
+  if (DEMO && !(await query('select 1 from google_accounts limit 1')).length) {
+    const ids = (await query('select id from people order by sort, created_at')).map(p => p.id);
+    return void res.json(demoEvents(from, to, ids));
+  }
+  res.json(await google.listEvents(from, to));
+}));
+
+/* ───────── Weather (Open-Meteo: free, no key) ───────── */
+const wxCache = new Map<string, { at: number; data: unknown }>();
+app.get('/api/weather', wrap(async (_req, res) => {
+  const p = await getSetting<{ lat: number; lon: number } | null>('place', null);
+  if (!p) return void res.status(409).json({ error: 'no-place' });
+  const unit = (await getSetting('units', 'f')) === 'c' ? 'celsius' : 'fahrenheit';
+  const key = `${p.lat},${p.lon},${unit}`, hit = wxCache.get(key);
+  if (hit && Date.now() - hit.at < 10 * 60e3) return void res.json(hit.data);
+  const q = new URLSearchParams({
+    latitude: String(p.lat), longitude: String(p.lon), timezone: 'auto', temperature_unit: unit, past_days: '7', forecast_days: '16',
+    current: 'temperature_2m,apparent_temperature,weather_code,is_day',
+    hourly: 'temperature_2m,weather_code,is_day,precipitation_probability',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunset',
+  });
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
+  if (!r.ok) { if (hit) return void res.json(hit.data); return void res.status(502).json({ error: 'weather unavailable' }); }
+  const data = await r.json(); wxCache.set(key, { at: Date.now(), data }); res.json(data);
+}));
+app.get('/api/geocode', wrap(async (req, res) => {
+  const q = text(req.query.q, 80); if (q.length < 2) return void res.json([]);
+  const j = (await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&name=${encodeURIComponent(q)}`)).json()) as any;
+  res.json((j.results || []).map((x: any) => ({ name: [x.name, x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude })));
+}));
+
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err.message);
+  res.status(500).json({ error: err.message });
+});
+
+export default app;

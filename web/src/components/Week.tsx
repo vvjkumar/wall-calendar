@@ -1,15 +1,16 @@
 import { useRef } from 'react';
-import type { CalEvent } from '../lib/types';
+import type { CalEvent, Person } from '../lib/types';
+import { Avatar } from './People';
 import type { DayWx } from '../lib/weather';
 import { icon } from '../lib/weather';
 import { DOW, addDays, dateKey, fmtShort, fmtTime, sameDay } from '../lib/dates';
 
 interface Props {
   weekStart: Date; today: Date; selected: Date; byDay: Map<string, CalEvent[]>; days: Record<string, DayWx>;
-  hasCalendar: boolean; onPick: (d: Date) => void; onBack: () => void; onShift: (weeks: number) => void; onSetup: () => void;
+  people: Person[]; hasCalendar: boolean; onPick: (d: Date) => void; onBack: () => void; onShift: (weeks: number) => void; onSetup: () => void;
 }
 
-export function Week({ weekStart, today, selected, byDay, days, hasCalendar, onPick, onBack, onShift, onSetup }: Props) {
+export function Week({ weekStart, today, selected, byDay, days, people, hasCalendar, onPick, onBack, onShift, onSetup }: Props) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const list = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const current = sameDay(weekStart, addDays(today, -today.getDay()));
@@ -53,6 +54,7 @@ export function Week({ weekStart, today, selected, byDay, days, hasCalendar, onP
                   <div className="wl-ce" key={e.id}>
                     <small>{e.allDay ? 'All day' : fmtTime(new Date(e.start))}</small>
                     <b>{e.title}</b>
+                    {e.personId && <Avatar person={people.find(p => p.id === e.personId)} size={22} className="wl-ce-av" />}
                   </div>
                 ))}
                 {!evs.length && <div className="wl-none">{hasCalendar ? 'Nothing planned' : ''}</div>}

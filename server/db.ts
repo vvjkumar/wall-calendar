@@ -1,0 +1,70 @@
+// Postgres: Neon (or any Postgres) when DATABASE_URL is set, otherwise an embedded Postgres (PGlite) in ./data.
+import fs from 'node:fs';
+import path from 'node:path';
+import pg from 'pg';
+import { PGlite } from '@electric-sql/pglite';
+
+export type Row = Record<string, any>;
+interface Driver { query(sql: string, params?: unknown[]): Promise<Row[]>; exec(sql: string): Promise<void> }
+
+function make(): Driver {
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (url) {
+    const pool = new pg.Pool({ connectionString: url, max: 2 });
+    return { query: async (s, p) => (await pool.query(s, p as any[])).rows, exec: async s => { await pool.query(s); } };
+  }
+  const dir = path.join(path.resolve(process.env.DATA_DIR || 'data'), 'pglite');
+  fs.mkdirSync(dir, { recursive: true });
+  const db = new PGlite(dir);
+  return { query: async (s, p) => (await db.query(s, p as any[])).rows as Row[], exec: async s => { await db.exec(s); } };
+}
+
+const driver = make();
+export const query = (sql: string, params: unknown[] = []) => driver.query(sql, params);
+
+const SCHEMA = `
+create table if not exists people (
+  id text primary key, name text not null, role text not null default 'adult', tone int not null default 0,
+  avatar text, email text, sort int not null default 0, created_at timestamptz not null default now()
+);
+create table if not exists tasks (
+  id text primary key, title text not null, tag text not null default 'today', done boolean not null default false,
+  done_at timestamptz, created_at timestamptz not null default now(), created_by text
+);
+create table if not exists task_people (
+  task_id text not null references tasks(id) on delete cascade, person_id text not null references people(id) on delete cascade,
+  primary key (task_id, person_id)
+);
+create table if not exists groceries (
+  id text primary key, name text not null, done boolean not null default false,
+  done_at timestamptz, created_at timestamptz not null default now(), created_by text
+);
+create table if not exists grocery_people (
+  grocery_id text not null references groceries(id) on delete cascade, person_id text not null references people(id) on delete cascade,
+  primary key (grocery_id, person_id)
+);
+create table if not exists settings (key text primary key, value jsonb not null);
+create table if not exists google_accounts (
+  id text primary key, email text unique not null, refresh_enc text not null, created_at timestamptz not null default now()
+);
+create table if not exists calendars (
+  id text primary key, account_id text not null references google_accounts(id) on delete cascade, gcal_id text not null,
+  name text not null, color text, person_id text references people(id) on delete set null, enabled boolean not null default false
+);
+create table if not exists devices (
+  id text primary key, name text not null, created_at timestamptz not null default now(), last_seen timestamptz
+);
+create table if not exists pairings (
+  code text primary key, secret text not null, device_id text, name text, approved boolean not null default false, expires_at timestamptz not null
+);
+`;
+
+/** Creates the tables once per process; safe to run again. */
+export const ready: Promise<void> = driver.exec(SCHEMA);
+
+export const getSetting = async <T,>(key: string, fallback: T): Promise<T> => {
+  const r = await query('select value from settings where key = $1', [key]);
+  return r.length ? (r[0].value as T) : fallback;
+};
+export const setSetting = (key: string, value: unknown) =>
+  query('insert into settings (key, value) values ($1, $2::jsonb) on conflict (key) do update set value = excluded.value', [key, JSON.stringify(value)]);
