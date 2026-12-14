@@ -24,6 +24,7 @@ export function Setup({ open, onClose, state, onSettings, onReload, theme, onThe
   const [cals, setCals] = useState<CalendarInfo[]>([]);
   const [q, setQ] = useState('');
   const [found, setFound] = useState<Place[]>([]);
+  const native = (() => { try { return !!localStorage.getItem('hb-native'); } catch { return false; } })();
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
   useEffect(() => {
@@ -103,6 +104,9 @@ export function Setup({ open, onClose, state, onSettings, onReload, theme, onThe
           <div><span className="eyebrow">Display</span><h2 className="h3" style={{ marginTop: 2 }}>Look</h2></div>
           <div className="row between"><b>Theme</b><Seg label="Theme" value={theme} options={[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']]} onChange={onTheme} /></div>
           <p className="small muted">Auto follows the tablet&rsquo;s own light or dark setting.</p>
+          {native && (
+            <div className="wl-line"><i className="ri-server-line" aria-hidden="true" /><div className="grow"><b>Server address</b><small>{location.host}</small></div><button className="btn secondary sm" type="button" onClick={() => { location.href = 'http://localhost/?change=1'; }}>Change</button></div>
+          )}
         </section>
       </div>
     </Dialog>

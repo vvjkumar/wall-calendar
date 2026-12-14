@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Homeboard</title>
+<style>
+  @font-face { font-family: Montserrat; font-weight: 400 800; src: url(montserrat-400-800.woff2) format('woff2'); }
+  :root { color-scheme: light; --bg: oklch(0.962 0.03 250); --ink: oklch(0.22 0.05 255); --muted: oklch(0.45 0.05 250); --card: oklch(0.996 0.004 250); --pri: oklch(0.34 0.07 255); --lum: oklch(0.8 0.15 75); }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font-family: Montserrat, system-ui, sans-serif; overscroll-behavior: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  body { display: grid; place-items: center; padding: 24px; }
+  main { width: min(560px, 100%); background: var(--card); border-radius: 26px; padding: 32px; display: grid; gap: 14px; }
+  h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.04em; }
+  p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.45; }
+  input { width: 100%; height: 56px; border: 0; border-radius: 16px; background: oklch(0.94 0.03 250); padding: 0 18px; font: 600 20px Montserrat, system-ui, sans-serif; color: var(--ink); -webkit-user-select: text; user-select: text; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  button { min-height: 52px; padding: 0 26px; border: 0; border-radius: 999px; font: 700 16px Montserrat, system-ui, sans-serif; background: oklch(0.9 0.04 250); color: var(--ink); }
+  button.go { background: var(--lum); }
+  button:active { transform: translateY(2px); }
+  .err { color: oklch(0.45 0.16 25); font-weight: 600; min-height: 1.4em; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main id="ask" hidden>
+  <h1>Where is Homeboard?</h1>
+  <p>Enter the address of the computer running Homeboard, for example <b>192.168.68.20:3000</b>. Both need to be on the same Wi-Fi.</p>
+  <input id="addr" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="192.168.68.20:3000" aria-label="Homeboard address">
+  <div class="err" id="err" role="status"></div>
+  <div class="row"><button class="go" id="save" type="button">Connect</button></div>
+</main>
+<main id="wait" hidden>
+  <h1>Waiting for Homeboard</h1>
+  <p id="waitmsg">Looking for the server…</p>
+  <div class="row"><button id="again" type="button">Try now</button><button id="change" type="button">Change address</button></div>
+</main>
+<script>
+  var KEY = 'hb-server';
+  var $ = function (id) { return document.getElementById(id); };
+  var timer = 0;
+
+  function clean(v) {
+    v = String(v || '').trim().replace(/\/+$/, '');
+    if (!v) return '';
+    if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+    return v;
+  }
+  function show(which) { $('ask').hidden = which !== 'ask'; $('wait').hidden = which !== 'wait'; }
+  function reachable(url) {
+    var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 5000);
+    return fetch(url + '/api/state', { mode: 'no-cors', cache: 'no-store', signal: ctl.signal })
+      .then(function () { clearTimeout(t); return true; }, function () { clearTimeout(t); return false; });
+  }
+  function start(url) {
+    clearTimeout(timer);
+    show('wait'); $('waitmsg').textContent = 'Looking for the server at ' + url.replace(/^https?:\/\//, '') + '…';
+    reachable(url).then(function (ok) {
+      if (ok) { location.replace(url + '/#app'); return; }
+      $('waitmsg').textContent = 'Cannot reach ' + url.replace(/^https?:\/\//, '') + '. Is the computer on? Trying again in a few seconds.';
+      timer = setTimeout(function () { start(url); }, 8000); // a power cut or reboot is fine: it keeps trying
+    });
+  }
+  function ask() { clearTimeout(timer); show('ask'); $('addr').value = (localStorage.getItem(KEY) || '').replace(/^https?:\/\//, ''); setTimeout(function () { $('addr').focus(); }, 100); }
+
+  $('save').onclick = function () {
+    var url = clean($('addr').value);
+    if (!url) { $('err').textContent = 'Type the address first.'; return; }
+    $('err').textContent = ''; localStorage.setItem(KEY, url); start(url);
+  };
+  $('addr').onkeydown = function (e) { if (e.key === 'Enter') $('save').click(); };
+  $('again').onclick = function () { start(localStorage.getItem(KEY)); };
+  $('change').onclick = ask;
+
+  var saved = localStorage.getItem(KEY);
+  if (saved && location.search.indexOf('change') < 0) start(saved); else ask();
+</script>
+</body>
+</html>

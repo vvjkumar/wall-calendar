@@ -1,0 +1,11 @@
+{
+  "appId": "app.homeboard.wall",
+  "appName": "Homeboard",
+  "webDir": "shell",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": { "allowMixedContent": true }
+}
