@@ -41,7 +41,7 @@ export function Lists({ tasks, groceries, onTask, onGrocery, onAddGrocery, onCle
           <div className="wl-scroll">
             {shown.map(t => (
               <div key={t.id} className={`wl-task${t.done ? ' done' : ''}`}>
-                <label className="check"><input type="checkbox" checked={t.done} onChange={e => onTask(t.id, { done: e.target.checked })} /><span className="box" /><span className="wl-tt">{t.title}</span></label>
+                <label className="check"><input type="checkbox" checked={t.done} onChange={e => { navigator.vibrate?.(8); onTask(t.id, { done: e.target.checked }); }} /><span className="box" /><span className="wl-tt">{t.title}</span></label>
                 {!t.done && MOVES[t.tag].map(m => (
                   <button key={m} className="chip" type="button" aria-label={`Move to ${TAGS[m]}`} onClick={() => onTask(t.id, { tag: m })}>
                     <i className={m === 'today' ? 'ri-sun-line' : 'ri-calendar-2-line'} aria-hidden="true" />{TAGS[m]}
@@ -61,7 +61,7 @@ export function Lists({ tasks, groceries, onTask, onGrocery, onAddGrocery, onCle
           <div className="wl-scroll">
             {groc.map(g => (
               <div key={g.id} className={`wl-g${g.done ? ' done' : ''}`}>
-                <label className="check"><input type="checkbox" checked={g.done} onChange={e => onGrocery(g.id, { done: e.target.checked })} /><span className="box" /><span className="wl-tt">{g.name}</span></label>
+                <label className="check"><input type="checkbox" checked={g.done} onChange={e => { navigator.vibrate?.(8); onGrocery(g.id, { done: e.target.checked }); }} /><span className="box" /><span className="wl-tt">{g.name}</span></label>
               </div>
             ))}
             {!groc.length && <div className="wl-empty">The list is empty.</div>}

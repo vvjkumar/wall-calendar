@@ -133,7 +133,7 @@ export default function App() {
       <main className="wl-board">
         <Banner wx={wx} units={units} hasPlace={!!place} onSetup={() => setSetup(true)} />
         <Month view={view} today={today} selected={selected} byDay={byDay} onPick={pick} onNav={navMonth} onToday={backToToday} />
-        <Week weekStart={weekStart} today={today} selected={selected} byDay={byDay} days={wx?.days ?? {}} hasCalendar={hasCalendar} onPick={pick} onBack={backToToday} onSetup={() => setSetup(true)} />
+        <Week weekStart={weekStart} today={today} selected={selected} byDay={byDay} days={wx?.days ?? {}} hasCalendar={hasCalendar} onPick={pick} onBack={backToToday} onShift={w => pick(addDays(selected, 7 * w))} onSetup={() => setSetup(true)} />
         <Lists tasks={state.tasks} groceries={state.groceries} onTask={updateTask} onGrocery={updateGrocery} onAddGrocery={addGrocery} onClearGroceries={clearGroceries} />
       </main>
 

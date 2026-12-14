@@ -8,4 +8,6 @@ import './styles/kit.css';
 import './styles/app.css';
 import App from './App';
 
+addEventListener('contextmenu', e => { if (!(e.target as HTMLElement).closest('input')) e.preventDefault(); });
+
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
