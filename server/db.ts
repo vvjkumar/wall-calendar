@@ -2,25 +2,27 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
-import { PGlite } from '@electric-sql/pglite';
 
 export type Row = Record<string, any>;
 interface Driver { query(sql: string, params?: unknown[]): Promise<Row[]>; exec(sql: string): Promise<void> }
 
-function make(): Driver {
+async function make(): Promise<Driver> {
   const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (url) {
     const pool = new pg.Pool({ connectionString: url, max: 2 });
     return { query: async (s, p) => (await pool.query(s, p as any[])).rows, exec: async s => { await pool.query(s); } };
   }
+  if (process.env.VERCEL) throw new Error('No database yet: connect a Neon Postgres database to this Vercel project (Storage tab) so DATABASE_URL is set, then redeploy.');
+  const { PGlite } = await import('@electric-sql/pglite'); // local only: an embedded Postgres in ./data
   const dir = path.join(path.resolve(process.env.DATA_DIR || 'data'), 'pglite');
   fs.mkdirSync(dir, { recursive: true });
   const db = new PGlite(dir);
   return { query: async (s, p) => (await db.query(s, p as any[])).rows as Row[], exec: async s => { await db.exec(s); } };
 }
 
-const driver = make();
-export const query = (sql: string, params: unknown[] = []) => driver.query(sql, params);
+let started: Promise<Driver> | null = null;
+const driver = () => (started ??= make());
+export const query = async (sql: string, params: unknown[] = []) => (await driver()).query(sql, params);
 
 const SCHEMA = `
 create table if not exists people (
@@ -60,7 +62,8 @@ create table if not exists pairings (
 `;
 
 /** Creates the tables once per process; safe to run again. */
-export const ready: Promise<void> = driver.exec(SCHEMA);
+export const ready: Promise<void> = driver().then(d => d.exec(SCHEMA));
+ready.catch(() => { /* reported by the request that awaits it */ });
 
 export const getSetting = async <T,>(key: string, fallback: T): Promise<T> => {
   const r = await query('select value from settings where key = $1', [key]);

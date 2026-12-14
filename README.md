@@ -1,55 +1,58 @@
 # Homeboard
 
-A household wall display for a big touchscreen (built for an Android wall tablet): this week's calendar with the weather for every day, a month you can tap, and tasks and groceries in one widget. It replaces the stock signage app and runs on a server you own. No Vercel, no cloud account.
+A household wall display and phone companion. The wall shows this week with the weather for every day, a month you can tap, and tasks and groceries. Phones (iPhone through Safari, or any browser) add and tick things off.
 
-- **Week and month.** Tap any day in the month and the week beside it switches to the week that day sits in. "Back to this week" (and two quiet minutes) bring it home.
-- **Weather.** Now, the next 12 hours in 3-hour steps, and a forecast under every day. Open-Meteo, free, no key.
-- **Tasks and groceries.** Tabs in one widget. Tasks live in Backlog, This week or Today; tick to finish, tap to move. Groceries are one shared list. Everything is saved on the server, so any device sees the same lists.
-- **Calendar.** Google Calendar, read only, one or more calendars.
-- **Quick add** for a task or a grocery. Light theme by default, dark or auto in Setup.
+- **Family.** Add everyone with a photo. Tasks and groceries go to one person, several, or everyone.
+- **Week and month.** Tap a day in the month and the week beside it switches to that week.
+- **Tasks and groceries.** A widget on the wall; tap the expand button for the full page: every task, who has it, and what was finished this week.
+- **Calendars.** Connect one or more Google accounts, show any of their calendars, and say whose each one is.
+- **Weather.** Now, the next 12 hours, and every day of the week (Open-Meteo, free, no key).
+- **Wall display.** Pairs with a 6-digit code (Google refuses sign-in inside an Android app, so the wall never needs a password). Android app, Chrome install, and screen-awake all supported.
 
-## Run it
+## Run it on your computer
 
-Needs Node 22.9 or newer.
+Needs Node 22.9+.
 
 ```sh
 npm install
 npm run build
-npm start          # http://localhost:3000
+npm run demo        # http://localhost:3000, made-up family, no sign-in
 ```
 
-Try it with demo data (a made-up family week, San Francisco weather) and no setup:
+`npm run dev` runs the API (3000) and the web app (5173) together. Without `DATABASE_URL` it stores data in an embedded Postgres under `data/`.
 
-```sh
-npm run demo       # http://localhost:3000
-```
+## Deploy on Vercel (the real thing)
 
-Developing: `npm run dev` (web on :5173, API on :3000).
+The web app and the API both run on Vercel, the data in a Neon Postgres database.
 
-## Connect Google
+1. **Database.** In the Vercel project: **Storage → Create database → Neon (free)**, connect it to this project. This sets `DATABASE_URL`.
+2. **Who may sign in.** Add `ALLOWED_EMAILS` (comma separated Google addresses, e.g. `you@gmail.com,partner@gmail.com`). Anyone you later add in Setup with an email can sign in too.
+3. **Google sign-in.** In the [Google Cloud console](https://console.cloud.google.com/): create a project, enable the **Google Calendar API**, configure the **OAuth consent screen** (External, add the family as test users; set it to *In production* to stop weekly re-sign-in), and create an **OAuth client ID** (Web application). Authorised redirect URI: `https://<your-vercel-domain>/auth/google/callback`. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to the Vercel project.
+4. Redeploy. `SESSION_SECRET` and `ENCRYPTION_KEY` are already set (the second encrypts Google tokens; never change it once calendars are connected).
 
-1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
-2. **OAuth consent screen:** External, add yourself as a test user.
-3. **Credentials:** create an **OAuth client ID**, type *Web application*, with the authorised redirect URI `http://localhost:3000/auth/google/callback`.
-4. Copy `.env.example` to `.env` and paste the client ID and secret.
-5. Restart, open `http://localhost:3000` **on the machine running the server**, tap the gear, and choose *Continue with Google*.
-
-Google only allows sign-in from `localhost` or an https address, so do step 5 once from the server itself (or set `BASE_URL` to an https address, for example through Tailscale or a reverse proxy, and add it as a redirect URI). The refresh token stays in `data/store.json` on the server. After that the tablet only displays.
+Then open the site on your phone, sign in with Google, and the Setup page walks you through the family, calendars and weather.
 
 ## Put it on the wall
 
-1. Run the server on something always on: a Raspberry Pi, a mini PC, a NAS. `npm start` under systemd or Docker both work.
-2. On the tablet, open Chrome at `http://<server-address>:3000`, then menu, **Add to Home screen**. It opens full screen and keeps the screen awake.
-3. In the tablet's own settings, set it to never sleep while charging.
+1. On the wall tablet open the site (or the Android app) and tap **This is the wall display**. It shows a code.
+2. On your phone: **Family → Connect a wall display**, type the code. The wall is signed in for a year and can be removed from the same screen.
+3. Chrome: menu → **Add to Home screen**. Or install the APK (below).
 
-The page reloads itself at 3 a.m., refreshes weather every 10 minutes and the calendar every 5, and picks up task and grocery changes from other devices within 30 seconds.
+## iPhone
+
+Open the site in **Safari → Share → Add to Home Screen**. It then runs full screen like an app.
+
+## Android app (wall tablet)
+
+`.github/workflows/android.yml` builds an APK (a thin full-screen shell that keeps the screen on and can be set as the home app). Run it from the Actions tab and download the `homeboard-apk` artifact. On first launch it asks for the site address.
 
 ## Where things are
 
-- `server/`: the Node API (Express), Google, weather, a JSON store.
-- `web/`: the React app, built on the vdesign kit (tokens, Montserrat, Remix Icon).
-- `vdesign/`: the design options and brief this was built from. Open the HTML files in a browser. The chosen direction is `option-c2-rail.html`.
+- `api/index.ts`, `server/`: the Express API (one Vercel Function), Postgres, Google, sign-in and pairing.
+- `web/`: the React app on the vdesign kit: wall, lists page, setup, phone.
+- `android/`, `shell/`: the Capacitor Android shell.
+- `vdesign/`: the design options and brief this was built from.
 
 ## Not built yet
 
-Tesla charging and Powerwall, per-person tasks (everything is shared for now), and a phone app. The server API is already plain JSON, so a phone app can talk to it.
+Tesla charging and Powerwall; reminders; the lock-screen/screen-saver mode on the tablet.
