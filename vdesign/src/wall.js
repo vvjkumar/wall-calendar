@@ -99,11 +99,13 @@
       el.style.cssText = 'display:flex;flex-direction:column;flex:1;min-height:0';
       return;
     }
-    if (v === 'columns') {
+    if (v === 'columns' || v === 'columns2') {
       el.innerHTML = Array.from({ length: 7 }, (_, i) => {
         const d = dayOf(i), w = WEEK[i], evs = evOn(iso(d));
-        return `<div class="wl-col${i === 0 ? ' today' : ''}"><div class="wl-col-h"><span class="eyebrow">${DOW[d.getDay()]}${i === 0 ? ' &middot; today' : ''}</span><b>${d.getDate()}</b>
-          <span class="wl-col-w"><i class="${SKY[w[0]]}" aria-hidden="true"></i>${w[1]}&deg; <span class="muted">${w[2]}&deg;</span></span></div>
+        const wx = v === 'columns2'
+          ? `<div class="wl-col-wx"><i class="${SKY[w[0]]}" aria-hidden="true"></i><div><b>${w[1]}&deg;</b><span>${w[2]}&deg; low</span></div></div><span class="wl-rain${w[3] ? '' : ' dry'}">${w[3] ? w[3] + '% rain' : 'Dry'}</span>`
+          : `<span class="wl-col-w"><i class="${SKY[w[0]]}" aria-hidden="true"></i>${w[1]}&deg; <span class="muted">${w[2]}&deg;</span></span>`;
+        return `<div class="wl-col${i === 0 ? ' today' : ''}"><div class="wl-col-h"><span class="eyebrow">${DOW[d.getDay()]}${i === 0 ? ' &middot; today' : ''}</span><b>${d.getDate()}</b>${wx}</div>
           <div class="wl-col-b">${evs.map(e => `<div class="wl-ce" data-p="${e.who}"><small>${t12(e.t)}</small><b>${esc(e.title)}</b><span>${av(e.who)}</span></div>`).join('')}</div></div>`;
       }).join('');
       return;
@@ -164,6 +166,7 @@
     }
     const base = TASKS.filter(t => !s.who || t.who === s.who);
     const cnt = k => base.filter(t => t.tag === k && !t.done).length;
+    const tc = $('[data-wl-tcount]', root); if (tc) tc.textContent = TASKS.filter(t => t.tag === 'today' && !t.done).length;
     const tabs = $('.wl-tabs', root);
     tabs.innerHTML = Object.keys(TAGS).map(k => `<button class="chip" type="button" data-tab="${k}" aria-pressed="${s.tab === k}">${TAGS[k]} <b>${cnt(k)}</b></button>`).join('');
     const list = base.filter(t => t.tag === s.tab).sort((a, b) => !!a.done - !!b.done);
@@ -175,7 +178,7 @@
   /* ───────── Groceries ───────── */
   function renderGroc(el) {
     const root = el.closest('.wl-w'), left = GROC.filter(g => !g.done).length;
-    $('[data-wl-gcount]', root).textContent = `${left} to get`;
+    const gc = $('[data-wl-gcount]', root); gc.textContent = 'n' in gc.dataset ? left : `${left} to get`;
     const list = [...GROC].sort((a, b) => !!a.done - !!b.done);
     el.innerHTML = `<div class="wl-scroll ${el.dataset.variant === 'cols' ? 'wl-cols' : ''}">${list.map(g => `<div class="wl-g${g.done ? ' done' : ''}" data-id="${g.id}"><label class="check"><input type="checkbox" ${g.done ? 'checked' : ''} aria-label="Got: ${esc(g.n)}"><span class="box"></span><span class="wl-tt">${esc(g.n)}</span></label>${g.q ? `<small>${esc(g.q)}</small>` : ''}</div>`).join('')}</div>`;
     el.style.cssText = 'display:flex;flex-direction:column;flex:1;min-height:0';
@@ -212,6 +215,14 @@
     }
     if (day) { monthState.sel = day.dataset.day; refresh('month'); }
     if (nav) { const d = new Date(monthState.y, monthState.m + +nav.dataset.mnav, 1); monthState.y = d.getFullYear(); monthState.m = d.getMonth(); monthState.sel = iso(d); refresh('month'); }
+    const pn = e.target.closest('[data-panel]');
+    if (pn) {
+      const root = pn.closest('.wl-w');
+      $$('[data-panel]', root).forEach(b => b.setAttribute('aria-pressed', String(b === pn)));
+      $$('[data-panelbody]', root).forEach(p => { p.hidden = p.dataset.panelbody !== pn.dataset.panel; });
+      const wh = $('.wl-whos', root); if (wh) wh.hidden = pn.dataset.panel !== 'tasks';
+      V.haptic('selection');
+    }
     const clear = e.target.closest('[data-wl-clear]');
     if (clear) { for (let i = GROC.length - 1; i >= 0; i--) if (GROC[i].done) GROC.splice(i, 1); refresh('groceries'); }
     const addBtn = e.target.closest('[data-wl-gadd]');
