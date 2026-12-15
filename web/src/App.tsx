@@ -24,8 +24,18 @@ export default function App() {
   const phone = useMedia('(max-width: 760px)');
   useEffect(() => { applyTheme(theme); }, [theme]);
   const setTheme = (t: ThemePref) => { try { localStorage.setItem('hb-theme', t); } catch { /* private mode */ } setThemePref(t); };
-  useEffect(() => { api.get<Me>('/api/me').then(setMe).catch(() => setMe({ authenticated: false, kind: null, googleConfigured: false, demo: false })); }, []);
+  const [down, setDown] = useState(false);
+  useEffect(() => {
+    let dead = false, tries = 0;
+    const load = () => api.get<Me>('/api/me').then(m => { if (!dead) { setDown(false); setMe(m); } }).catch(() => {
+      if (dead) return;
+      if (++tries < 4) setTimeout(load, 1500 * tries); else setDown(true);
+    });
+    load();
+    return () => { dead = true; };
+  }, []);
 
+  if (!me && down) return <div className="boot">Can&rsquo;t reach Homeboard right now. <button className="btn secondary" type="button" onClick={() => location.reload()}>Try again</button></div>;
   if (!me) return <div className="boot">Loading…</div>;
   if (!me.authenticated) return <Login me={me} />;
   return <DataProvider me={me}><Shell phone={phone} theme={theme} setTheme={setTheme} /></DataProvider>;

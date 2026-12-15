@@ -9,7 +9,8 @@ interface Driver { query(sql: string, params?: unknown[]): Promise<Row[]>; exec(
 async function make(): Promise<Driver> {
   const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (url) {
-    const pool = new pg.Pool({ connectionString: url, max: 2 });
+    const pool = new pg.Pool({ connectionString: url, max: 2, connectionTimeoutMillis: 15000, idleTimeoutMillis: 20000 });
+    pool.on('error', () => { /* an idle connection dropped; the pool opens a new one */ });
     return { query: async (s, p) => (await pool.query(s, p as any[])).rows, exec: async s => { await pool.query(s); } };
   }
   if (process.env.VERCEL) throw new Error('No database yet: connect a Neon Postgres database to this Vercel project (Storage tab) so DATABASE_URL is set, then redeploy.');
@@ -61,9 +62,22 @@ create table if not exists pairings (
 );
 `;
 
-/** Creates the tables once per process; safe to run again. */
-export const ready: Promise<void> = driver().then(d => d.exec(SCHEMA));
-ready.catch(() => { /* reported by the request that awaits it */ });
+/** Creates the tables once per process. A failed attempt (a sleeping database, a dropped TLS connection) is retried, never cached. */
+let schema: Promise<void> | null = null;
+async function ensure(): Promise<void> {
+  let last: unknown;
+  for (let i = 0; i < 4; i++) {
+    try { await (await driver()).exec(SCHEMA); return; } catch (e) {
+      last = e;
+      if (/No database yet/.test(String((e as Error)?.message))) throw e;
+      await new Promise(r => setTimeout(r, 600 * (i + 1)));
+    }
+  }
+  throw last;
+}
+export const ready: PromiseLike<void> = {
+  then: (ok, bad) => (schema ??= ensure().catch(e => { schema = null; throw e; })).then(ok, bad),
+};
 
 export const getSetting = async <T,>(key: string, fallback: T): Promise<T> => {
   const r = await query('select value from settings where key = $1', [key]);
