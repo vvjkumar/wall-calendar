@@ -69,7 +69,7 @@ export function Agenda({ today, jump, onVisible, days, version, hasCalendar, onS
   return (
     <section className="card wl-card wl-agenda" aria-label="Coming up">
       <div className="wl-h">
-        <div><h2 className="h3">Coming up</h2><p className="small muted">Scroll for what is next, or tap a day above</p></div>
+        <h2 className="h3">Coming up</h2>
         {away && <button className="btn secondary sm" type="button" onClick={() => { release(); scroller.current?.scrollTo({ top: 0, behavior: 'smooth' }); }}><i className="ri-arrow-go-back-line" aria-hidden="true" />Today</button>}
       </div>
       <div className="wl-ag" ref={scroller} onScroll={onScroll} onPointerDown={release} onWheel={release} onTouchStart={release}>

@@ -1,14 +1,13 @@
-import { DOW, MONTHS, addDays, dateKey, monthGrid, sameDay } from '../lib/dates';
+import { DOW, MONTHS, dateKey, monthGrid, sameDay } from '../lib/dates';
 
 interface Props {
   view: { y: number; m: number }; today: Date; selected: Date; counts: Map<string, number>;
   onPick: (d: Date) => void; onNav: (delta: number) => void; onToday: () => void;
 }
 
-/** The month. Tap a day and the list below jumps to it. Always six rows, so the list under it never moves when the month changes. */
+/** The month, kept small. Tap a day and the list below jumps to it. */
 export function Calendar({ view, today, selected, counts, onPick, onNav, onToday }: Props) {
-  const base = monthGrid(view.y, view.m);
-  const cells = base.length < 42 ? [...base, ...Array.from({ length: 42 - base.length }, (_, i) => addDays(base[base.length - 1], i + 1))] : base;
+  const cells = monthGrid(view.y, view.m);
   const away = !sameDay(selected, today) || view.m !== today.getMonth() || view.y !== today.getFullYear();
   return (
     <section className="card wl-card wl-cal" aria-label="Calendar">
