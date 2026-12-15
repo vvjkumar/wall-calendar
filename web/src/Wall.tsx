@@ -1,52 +1,51 @@
 import { useMemo, useRef, useState, useEffect } from 'react';
-import { addDays, fmtLong, fmtTime, isoWeek, monthGrid, startOfWeek } from './lib/dates';
+import { addDays, fmtLong, fmtTime, isoWeek, monthGrid } from './lib/dates';
 import { groupByDay } from './lib/events';
 import { go } from './lib/router';
 import { useEvents, useInterval, useNow, useWeather } from './hooks';
 import { useData } from './data';
 import { Banner } from './components/Banner';
-import { Month } from './components/Month';
-import { Week } from './components/Week';
+import { Calendar } from './components/Calendar';
+import { Agenda, type Jump } from './components/Agenda';
+import { WeekWeather } from './components/WeekWeather';
 import { Lists } from './components/Lists';
 import { QuickAdd } from './components/QuickAdd';
 
-const IDLE_MS = 2 * 60_000; // after two quiet minutes the wall returns to this week
+const IDLE_MS = 2 * 60_000; // after two quiet minutes the wall returns to today
 
-/** The wall display: weather banner, this week, the month, and tasks and groceries. */
+/** The wall display: weather banner on top; the calendar over an endless list of events; the week's weather; tasks and groceries. */
 export default function Wall() {
   const now = useNow();
   const { state, offline } = useData();
   const today = useMemo(() => new Date(now.getFullYear(), now.getMonth(), now.getDate()), [now.getFullYear(), now.getMonth(), now.getDate()]);
   const [selected, setSelected] = useState(today);
   const [view, setView] = useState({ y: today.getFullYear(), m: today.getMonth() });
+  const [jump, setJump] = useState<Jump>({ date: today, n: 0 });
   const [quick, setQuick] = useState(false);
   const idle = useRef(Date.now());
+
+  const pick = (d: Date) => {
+    const t = +d < +today ? today : d; // nothing before today is listed
+    setSelected(t); setView({ y: t.getFullYear(), m: t.getMonth() }); setJump(j => ({ date: t, n: j.n + 1 }));
+  };
+  const follow = (d: Date) => { setSelected(d); setView({ y: d.getFullYear(), m: d.getMonth() }); };
+  const navMonth = (delta: number) => { const d = new Date(view.y, view.m + delta, 1); setView({ y: d.getFullYear(), m: d.getMonth() }); };
 
   useEffect(() => {
     const bump = () => { idle.current = Date.now(); };
     addEventListener('pointerdown', bump); addEventListener('keydown', bump);
     return () => { removeEventListener('pointerdown', bump); removeEventListener('keydown', bump); };
   }, []);
-  useInterval(() => {
-    if (Date.now() - idle.current < IDLE_MS || quick) return;
-    setSelected(s => (+s === +today ? s : today)); setView(v => (v.y === today.getFullYear() && v.m === today.getMonth() ? v : { y: today.getFullYear(), m: today.getMonth() }));
-  }, 15_000);
+  useInterval(() => { if (Date.now() - idle.current > IDLE_MS && !quick && +selected !== +today) pick(today); }, 15_000);
 
-  /* Events cover the month on screen and the selected week, which can fall outside it */
-  const weekStart = startOfWeek(selected);
-  const grid = monthGrid(view.y, view.m);
-  const from = new Date(Math.min(+grid[0], +weekStart));
-  const to = addDays(new Date(Math.max(+grid[grid.length - 1], +addDays(weekStart, 6))), 1);
+  /* The dots in the calendar come from the six weeks on show */
+  const gridStart = monthGrid(view.y, view.m)[0];
   const calKey = state.calendars.filter(c => c.enabled).map(c => c.id + c.personId).join(',') + state.accounts.length;
-  const events = useEvents(from, to, calKey);
-  const byDay = useMemo(() => groupByDay(events), [events]);
+  const monthEvents = useEvents(gridStart, addDays(gridStart, 42), calKey);
+  const dayCounts = useMemo(() => { const m = new Map<string, number>(); for (const [k, v] of groupByDay(monthEvents)) m.set(k, v.length); return m; }, [monthEvents]);
 
   const { place, units } = state.settings;
   const wx = useWeather(!!place, `${place?.lat},${place?.lon},${units}`);
-
-  const pick = (d: Date) => { setSelected(d); setView({ y: d.getFullYear(), m: d.getMonth() }); };
-  const navMonth = (delta: number) => { const d = new Date(view.y, view.m + delta, 1); setView({ y: d.getFullYear(), m: d.getMonth() }); };
-  const backToToday = () => { setSelected(today); setView({ y: today.getFullYear(), m: today.getMonth() }); };
   const hasCalendar = state.accounts.length > 0 || state.demo;
 
   return (
@@ -60,11 +59,15 @@ export default function Wall() {
         </div>
       </header>
 
-      <main className="wl-board">
+      <main className="wl-board wl-cols3">
         <Banner wx={wx} units={units} hasPlace={!!place} onSetup={() => go('/setup')} />
-        <Month view={view} today={today} selected={selected} byDay={byDay} onPick={pick} onNav={navMonth} onToday={backToToday} />
-        <Week weekStart={weekStart} today={today} selected={selected} byDay={byDay} days={wx?.days ?? {}} people={state.people} hasCalendar={hasCalendar}
-          onPick={pick} onBack={backToToday} onShift={w => pick(addDays(selected, 7 * w))} onSetup={() => go('/setup')} />
+        <div className="wl-stack wl-left">
+          <Calendar view={view} today={today} selected={selected} counts={dayCounts} onPick={pick} onNav={navMonth} onToday={() => pick(today)} />
+          <Agenda today={today} jump={jump} onVisible={follow} days={wx?.days ?? {}} version={calKey} hasCalendar={hasCalendar} onSetup={() => go('/setup')} />
+        </div>
+        <div className="wl-stack wl-mid">
+          <WeekWeather wx={wx} today={today} hasPlace={!!place} onSetup={() => go('/setup')} />
+        </div>
         <Lists />
       </main>
 

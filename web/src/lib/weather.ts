@@ -55,3 +55,6 @@ export function buildWeather(raw: any): Wx {
     hours, days, summary: sentence, condition: word(kind(cur.weather_code), !!cur.is_day),
   };
 }
+
+/** A short word for a day's weather code, for the week list. */
+export const describe = (code: number) => word(kind(code), true);
