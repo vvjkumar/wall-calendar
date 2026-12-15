@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from './People';
+import { PhotoEdit } from './PhotoEdit';
 import { api } from '../lib/api';
 import { go } from '../lib/router';
 import { photoToAvatar } from '../lib/image';
@@ -16,14 +17,9 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
 function PersonCard({ p }: { p: Person }) {
   const { updatePerson, deletePerson, toast, me, people } = useData();
   const [name, setName] = useState(p.name), [email, setEmail] = useState(p.email ?? '');
-  const file = useRef<HTMLInputElement>(null);
-  const pick = async (f?: File) => { if (!f) return; try { await updatePerson(p.id, { avatar: await photoToAvatar(f) }); } catch (e) { toast('Could not use that photo', (e as Error).message, 'ri-error-warning-line'); } };
   return (
     <div className="su-person">
-      <button className="su-photo" type="button" aria-label={`Change ${p.name}'s photo`} onClick={() => file.current?.click()}>
-        <Avatar person={p} size={64} /><span className="su-cam"><i className="ri-camera-line" aria-hidden="true" /></span>
-      </button>
-      <input ref={file} type="file" accept="image/*" hidden onChange={e => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+      <div className="su-ph"><PhotoEdit person={p} size={64} />{p.avatar && <button className="su-rm" type="button" onClick={() => updatePerson(p.id, { avatar: null })}>Remove photo</button>}</div>
       <div className="su-fields">
         <input className="input" value={name} aria-label="Name" onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name !== p.name && updatePerson(p.id, { name: name.trim() })} />
         <input className="input" value={email} aria-label="Google email (optional)" placeholder="Google email (optional)" inputMode="email" autoCapitalize="off" onChange={e => setEmail(e.target.value)} onBlur={() => email !== (p.email ?? '') && updatePerson(p.id, { email })} />

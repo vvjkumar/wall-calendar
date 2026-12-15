@@ -266,6 +266,8 @@ button, a, label, input, .chip, .check { touch-action: manipulation; }
 .su-new { background: none; box-shadow: inset 0 0 0 1.5px var(--border-strong); }
 .su-photo { position: relative; border: 0; background: none; padding: 0; width: 64px; height: 64px; border-radius: 50%; }
 .su-cam { position: absolute; right: -4px; bottom: -4px; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); display: grid; place-items: center; font-size: 14px; }
+.su-ph { display: grid; justify-items: center; gap: 4px; align-content: start; }
+.su-rm { border: 0; background: none; padding: 4px 6px; min-height: 32px; font: 600 12px var(--font-sans); color: var(--muted-foreground); text-decoration: underline; }
 .su-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .su-fields .input { height: 46px; width: 100%; min-width: 0; }
 .su-fields .row { flex-wrap: wrap; gap: 8px; }

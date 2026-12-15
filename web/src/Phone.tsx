@@ -7,6 +7,7 @@ import { icon } from './lib/weather';
 import { useEvents, useNow, useWeather } from './hooks';
 import { useData } from './data';
 import { Avatar } from './components/People';
+import { PhotoEdit } from './components/PhotoEdit';
 import { Agenda, type Jump } from './components/Agenda';
 import { ListsView } from './components/ListsPage';
 import { QuickAdd, EditItem } from './components/QuickAdd';
@@ -150,7 +151,7 @@ function More({ theme, onTheme }: { theme: ThemePref; onTheme: (t: ThemePref) =>
       </section>
       <section className="ph-sec">
         {people.map(p => (
-          <div className="wl-line" key={p.id}><Avatar person={p} size={40} /><div className="grow"><b>{p.name}</b><small>{open(p.id)} open task{open(p.id) === 1 ? '' : 's'}</small></div></div>
+          <div className="wl-line" key={p.id}><PhotoEdit person={p} size={44} /><div className="grow"><b>{p.name}</b><small>{open(p.id)} open task{open(p.id) === 1 ? '' : 's'} &middot; tap the picture to change it</small></div></div>
         ))}
         <button className="btn secondary block" type="button" onClick={() => go('/setup')}><i className="ri-settings-3-line" aria-hidden="true" />Set up family, calendars and weather</button>
         <button className="btn secondary block" type="button" onClick={() => { go('/setup'); setTimeout(() => document.getElementById('displays')?.scrollIntoView({ behavior: 'smooth' }), 200); }}><i className="ri-tv-2-line" aria-hidden="true" />Connect a wall display</button>
