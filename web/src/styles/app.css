@@ -356,3 +356,10 @@ button, a, label, input, .chip, .check { touch-action: manipulation; }
 .rp-days button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
 .rp-dom { display: flex; align-items: center; gap: 10px; font-weight: 600; } .rp-dom .input { width: 90px; height: 44px; }
 .rp-sum { margin: 0; }
+
+/* ───────── Adding an event ───────── */
+.ev-form { display: grid; gap: 12px; margin-top: 4px; }
+.ev-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; } .ev-row .field { flex: 1 1 140px; min-width: 0; }
+.ev-all { display: flex; align-items: center; gap: 10px; font-weight: 600; min-height: 46px; }
+.ev-form select.input, .ev-form input[type="date"], .ev-form input[type="time"] { height: 46px; }
+.ev-note { display: flex; gap: 14px; padding: 14px 16px; border-radius: var(--r-in); background: var(--muted); } .ev-note > i { font-size: 26px; color: var(--primary); } .ev-note p { margin: 4px 0 10px; }

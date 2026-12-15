@@ -45,7 +45,7 @@ export default function Phone({ theme, onTheme }: { theme: ThemePref; onTheme: (
           </button>
         ))}
       </nav>
-      <QuickAdd open={add} onClose={() => setAdd(false)} kind={addKind} />
+      <QuickAdd open={add} onClose={() => setAdd(false)} kind={addKind} initial={tab === 'today' ? 'event' : undefined} />
     </div>
   );
 }
@@ -63,12 +63,12 @@ function Hero({ eyebrow, figure, unit, onAdd }: { eyebrow: string; figure: numbe
 
 function Today({ onAdd, onTasks }: { onAdd: () => void; onTasks: () => void }) {
   const now = useNow(30_000);
-  const { state, updateTask, people } = useData();
+  const { state, updateTask, people, eventsRev } = useData();
   const today = useMemo(() => new Date(now.getFullYear(), now.getMonth(), now.getDate()), [now.getFullYear(), now.getMonth(), now.getDate()]);
   const [selected, setSelected] = useState(today);
   const [jump, setJump] = useState<Jump>({ date: today, n: 0 });
   const ws = startOfWeek(selected);
-  const calKey = state.calendars.filter(c => c.enabled).map(c => c.id + c.personId).join(',') + state.accounts.length;
+  const calKey = state.calendars.filter(c => c.enabled).map(c => c.id + c.personId).join(',') + state.accounts.length + ':' + eventsRev;
   const weekEvents = useEvents(ws, addDays(ws, 7), calKey);
   const byDay = useMemo(() => groupByDay(weekEvents), [weekEvents]);
   const todayEvents = useEvents(today, addDays(today, 1), calKey);

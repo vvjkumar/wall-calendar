@@ -1,6 +1,6 @@
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
-  if (!r.ok) throw new Error(`${method} ${url}: ${r.status}`);
+  if (!r.ok) { const e = await r.json().catch(() => null); throw new Error(e?.error || `${method} ${url}: ${r.status}`); }
   return r.json() as Promise<T>;
 }
 export const api = {

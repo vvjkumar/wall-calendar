@@ -4,8 +4,8 @@ export interface Repeat { freq: 'daily' | 'weekly' | 'monthly'; days: number[] }
 export interface Item { repeat?: Repeat | null; id: string; title: string; tag: Tag; done: boolean; doneAt: string | null; createdAt: string; assignees: string[] }
 export interface Place { name: string; lat: number; lon: number }
 export interface Settings { place: Place | null; units: 'f' | 'c' }
-export interface CalendarRow { id: string; accountId: string; name: string; color: string | null; personId: string | null; enabled: boolean }
-export interface Account { id: string; email: string }
+export interface CalendarRow { canAdd: boolean; id: string; accountId: string; name: string; color: string | null; personId: string | null; enabled: boolean }
+export interface Account { id: string; email: string; canWrite: boolean }
 export interface AppState {
   people: Person[]; tasks: Item[]; groceries: Item[]; calendars: CalendarRow[]; accounts: Account[];
   settings: Settings; google: { configured: boolean }; demo: boolean;

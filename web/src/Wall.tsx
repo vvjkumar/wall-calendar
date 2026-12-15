@@ -16,7 +16,7 @@ const IDLE_MS = 2 * 60_000; // after two quiet minutes the wall returns to today
 /** The wall display: weather banner on top; the calendar over an endless list of events; the week's weather; tasks and groceries. */
 export default function Wall() {
   const now = useNow();
-  const { state, offline } = useData();
+  const { state, offline, eventsRev } = useData();
   const today = useMemo(() => new Date(now.getFullYear(), now.getMonth(), now.getDate()), [now.getFullYear(), now.getMonth(), now.getDate()]);
   const [selected, setSelected] = useState(today);
   const [view, setView] = useState({ y: today.getFullYear(), m: today.getMonth() });
@@ -40,7 +40,7 @@ export default function Wall() {
 
   /* The dots in the calendar come from the six weeks on show */
   const gridStart = monthGrid(view.y, view.m)[0];
-  const calKey = state.calendars.filter(c => c.enabled).map(c => c.id + c.personId).join(',') + state.accounts.length;
+  const calKey = state.calendars.filter(c => c.enabled).map(c => c.id + c.personId).join(',') + state.accounts.length + ':' + eventsRev;
   const monthEvents = useEvents(gridStart, addDays(gridStart, 42), calKey);
   const dayCounts = useMemo(() => { const m = new Map<string, number>(); for (const [k, v] of groupByDay(monthEvents)) m.set(k, v.length); return m; }, [monthEvents]);
 
@@ -71,7 +71,7 @@ export default function Wall() {
         <Lists />
       </main>
 
-      <QuickAdd open={quick} onClose={() => setQuick(false)} />
+      <QuickAdd open={quick} onClose={() => setQuick(false)} date={selected} />
     </div>
   );
 }

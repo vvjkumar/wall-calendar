@@ -135,7 +135,7 @@ export function SetupPage({ theme, onTheme, compact }: { theme: ThemePref; onThe
           <div><span className="eyebrow">Calendars</span><h2 className="h3">Calendars on the wall</h2></div>
           {accounts.map(a => (
             <div key={a.id} className="su-acct">
-              <div className="wl-line"><i className="ri-google-fill" aria-hidden="true" /><div className="grow"><b>{a.email}</b><small>{calendars.filter(c => c.accountId === a.id && c.enabled).length} showing</small></div>
+              <div className="wl-line"><i className="ri-google-fill" aria-hidden="true" /><div className="grow"><b>{a.email}</b><small>{calendars.filter(c => c.accountId === a.id && c.enabled).length} showing &middot; {a.canWrite ? 'can add events' : 'read only'}{!a.canWrite && me.kind === 'person' && <> &middot; <a href="/auth/google?mode=calendar">Allow adding events</a></>}</small></div>
                 {me.kind === 'person' && <>
                   <button className="icon-btn sm" type="button" aria-label={`Refresh ${a.email}`} onClick={async () => { await api.post(`/api/accounts/${a.id}/sync`); reload(); toast('Calendars refreshed'); }}><i className="ri-refresh-line" aria-hidden="true" /></button>
                   <button className="btn ghost sm danger-text" type="button" onClick={async () => { if (confirm(`Disconnect ${a.email}?`)) { await api.del(`/api/accounts/${a.id}`); reload(); } }}>Disconnect</button></>}

@@ -1,43 +1,102 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from './Dialog';
 import { AssigneePicker } from './People';
 import { useData } from '../data';
 import { RepeatPicker } from './RepeatPicker';
+import { dateKey } from '../lib/dates';
 import type { Item, Repeat, Tag } from '../lib/types';
 
 const TAGS: [Tag, string][] = [['today', 'Today'], ['week', 'This week'], ['backlog', 'Backlog']];
 
-interface AddProps { open: boolean; onClose: () => void; kind?: 'task' | 'grocery' }
+type Kind = 'task' | 'grocery' | 'event';
+interface AddProps { open: boolean; onClose: () => void; kind?: 'task' | 'grocery'; initial?: Kind; date?: Date }
+const pad2 = (n: number) => String(n).padStart(2, '0');
 
 /** Add a task (and say who it is for: one person, several, or everyone) or a grocery (the whole household's, never one person's). */
-export function QuickAdd({ open, onClose, kind: forced }: AddProps) {
-  const { people, addTask, addGrocery } = useData();
-  const [kind, setKind] = useState<'task' | 'grocery'>(forced ?? 'task');
+export function QuickAdd({ open, onClose, kind: forced, initial, date }: AddProps) {
+  const { people, addTask, addGrocery, addEvent, state, me } = useData();
+  const [kind, setKind] = useState<Kind>(forced ?? initial ?? 'task');
+  const [day, setDay] = useState(dateKey(new Date())), [allDay, setAllDay] = useState(false), [start, setStart] = useState('09:00'), [end, setEnd] = useState('10:00'), [cal, setCal] = useState('');
+  const writable = useMemo(() => state.calendars.filter(c => c.enabled && c.canAdd), [state.calendars]);
   const [tag, setTag] = useState<Tag>('today');
   const [who, setWho] = useState<string[]>([]);
   const [repeat, setRepeat] = useState<Repeat | null>(null);
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (open) { setText(''); setWho([]); setRepeat(null); setKind(forced ?? 'task'); setTimeout(() => input.current?.focus(), 60); } }, [open, forced]);
-  const submit = () => {
+  useEffect(() => { if (open) {
+      setText(''); setWho([]); setRepeat(null); setKind(forced ?? initial ?? 'task'); setDay(dateKey(date ?? new Date())); setAllDay(false);
+      const n = new Date(), h = Math.min(22, n.getHours() + 1); setStart(`${pad2(h)}:00`); setEnd(`${pad2(h + 1)}:00`);
+      setTimeout(() => input.current?.focus(), 60);
+    }
+  }, [open, forced, initial]);
+  useEffect(() => {
+    if (cal && writable.some(c => c.id === cal)) return;
+    let saved = ''; try { saved = localStorage.getItem('hb-cal') || ''; } catch { /* private mode */ }
+    setCal(writable.find(c => c.id === saved)?.id ?? writable[0]?.id ?? '');
+  }, [writable, cal]);
+  const submit = async () => {
     const v = text.trim(); if (!v) { input.current?.focus(); return; }
+    if (kind === 'event') {
+      if (!cal) return;
+      try { localStorage.setItem('hb-cal', cal); } catch { /* private mode */ }
+      if (await addEvent({ title: v, date: day, allDay, start: allDay ? undefined : start, end: allDay ? undefined : end, calendarId: cal })) onClose();
+      return;
+    }
     if (kind === 'task') addTask(v, tag, who, repeat); else addGrocery(v);
     onClose();
   };
   return (
-    <Dialog open={open} title="Quick add" sub="Goes straight onto the wall." onClose={onClose}
-      foot={<><button className="btn ghost" type="button" onClick={onClose}>Cancel</button><button className="btn primary" type="button" onClick={submit}>Add</button></>}>
+    <Dialog open={open} title="Quick add" sub={kind === 'event' ? 'Goes straight into Google Calendar.' : 'Goes straight onto the wall.'} onClose={onClose}
+      foot={<><button className="btn ghost" type="button" onClick={onClose}>Cancel</button><button className="btn primary" type="button" onClick={submit} disabled={kind === 'event' && !cal}>Add</button></>}>
       {!forced && (
         <div className="wl-kind" role="group" aria-label="What to add">
           <button className="chip" type="button" aria-pressed={kind === 'task'} onClick={() => setKind('task')}><i className="ri-checkbox-circle-line" aria-hidden="true" />Task</button>
           <button className="chip" type="button" aria-pressed={kind === 'grocery'} onClick={() => setKind('grocery')}><i className="ri-shopping-basket-2-line" aria-hidden="true" />Grocery</button>
+          <button className="chip" type="button" aria-pressed={kind === 'event'} onClick={() => setKind('event')}><i className="ri-calendar-event-line" aria-hidden="true" />Event</button>
         </div>
       )}
       <form onSubmit={e => { e.preventDefault(); submit(); }}>
-        <label className="field"><span className="label">{kind === 'task' ? 'Task' : 'Item'}</span>
-          <input ref={input} className="input" value={text} onChange={e => setText(e.target.value)} placeholder={kind === 'task' ? 'What needs doing?' : 'What do we need?'} enterKeyHint="done" />
+        <label className="field"><span className="label">{kind === 'task' ? 'Task' : kind === 'event' ? 'Event' : 'Item'}</span>
+          <input ref={input} className="input" value={text} onChange={e => setText(e.target.value)} placeholder={kind === 'task' ? 'What needs doing?' : kind === 'event' ? 'What is happening?' : 'What do we need?'} enterKeyHint="done" />
         </label>
       </form>
+      {kind === 'event' && (
+        <div className="ev-form">
+          {writable.length === 0 ? (
+            <div className="ev-note">
+              <i className="ri-calendar-line" aria-hidden="true" />
+              <div>
+                {!state.accounts.length ? <b>No Google Calendar is connected yet.</b>
+                  : state.accounts.some(a => a.canWrite) ? <b>None of your shown calendars can take new events.</b>
+                  : <b>Homeboard can only read your calendar so far.</b>}
+                <p className="small muted">{me.kind === 'person' ? 'Connect Google again and allow adding events. Your calendars stay as they are.' : 'Do this from a phone: open Setup, then connect Google Calendar.'}</p>
+                {me.kind === 'person' && <a className="btn secondary sm" href="/auth/google?mode=calendar"><i className="ri-google-fill" aria-hidden="true" />{state.accounts.length ? 'Reconnect Google' : 'Connect Google Calendar'}</a>}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="ev-row">
+                <label className="field"><span className="label">Day</span><input className="input" type="date" value={day} onChange={e => setDay(e.target.value)} /></label>
+                <label className="ev-all"><span className="switch"><input type="checkbox" checked={allDay} onChange={e => setAllDay(e.target.checked)} /><span className="track" /></span>All day</label>
+              </div>
+              {!allDay && (
+                <div className="ev-row">
+                  <label className="field"><span className="label">Starts</span><input className="input" type="time" value={start} onChange={e => { setStart(e.target.value); if (end <= e.target.value) { const [h, m] = e.target.value.split(':').map(Number); setEnd(`${pad2(Math.min(23, h + 1))}:${pad2(m)}`); } }} /></label>
+                  <label className="field"><span className="label">Ends</span><input className="input" type="time" value={end} onChange={e => setEnd(e.target.value)} /></label>
+                </div>
+              )}
+              {writable.length > 1 && (
+                <label className="field"><span className="label">Calendar</span>
+                  <select className="input" value={cal} onChange={e => setCal(e.target.value)}>
+                    {writable.map(c => <option key={c.id} value={c.id}>{c.name}{c.personId ? ` (${people.find(p => p.id === c.personId)?.name ?? ''})` : ''}</option>)}
+                  </select>
+                </label>
+              )}
+              {writable.length === 1 && <p className="small muted">Goes on {writable[0].name} in Google Calendar.</p>}
+            </>
+          )}
+        </div>
+      )}
       {kind === 'task' && (
         <div className="wl-who" role="group" aria-label="When">
           {TAGS.map(([k, l]) => <button key={k} className="chip" type="button" aria-pressed={tag === k} onClick={() => setTag(k)}>{l}</button>)}

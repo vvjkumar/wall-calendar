@@ -1,4 +1,4 @@
-// Google sign-in (identity) and Calendar (read only), over plain fetch. Several Google accounts can be connected.
+// Google sign-in (identity) and Calendar (read, and add events), over plain fetch. Several Google accounts can be connected.
 import { query, ready } from './db.js';
 import { decrypt, encrypt, uid } from './secure.js';
 
@@ -6,9 +6,11 @@ const PORT = Number(process.env.PORT || 3000);
 export const configured = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 export const baseUrl = () => (process.env.BASE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : `http://localhost:${PORT}`)).replace(/\/$/, '');
 const redirectUri = () => `${baseUrl()}/auth/google/callback`;
+const CAL = () => process.env.GOOGLE_CAL_BASE || 'https://www.googleapis.com/calendar/v3'; // overridden only in tests
+export const WRITE_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 
 export function authUrl(state: string, mode: 'login' | 'calendar') {
-  const scope = mode === 'calendar' ? 'openid email profile https://www.googleapis.com/auth/calendar.readonly' : 'openid email profile';
+  const scope = mode === 'calendar' ? 'openid email profile https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events' : 'openid email profile';
   const p = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID!, redirect_uri: redirectUri(), response_type: 'code', scope, state,
     ...(mode === 'calendar' ? { access_type: 'offline', prompt: 'consent select_account' } : { prompt: 'select_account' }),
@@ -26,23 +28,23 @@ async function tokenRequest(body: Record<string, string>) {
   return j;
 }
 
-export interface Identity { email: string; name?: string; refreshToken?: string; accessToken: string; expiresIn: number }
+export interface Identity { email: string; name?: string; refreshToken?: string; accessToken: string; expiresIn: number; scope: string }
 export async function exchange(code: string): Promise<Identity> {
   const j = await tokenRequest({ code, grant_type: 'authorization_code', redirect_uri: redirectUri() });
   const claims = JSON.parse(Buffer.from(String(j.id_token).split('.')[1], 'base64url').toString());
-  return { email: String(claims.email).toLowerCase(), name: claims.name, refreshToken: j.refresh_token, accessToken: j.access_token, expiresIn: j.expires_in };
+  return { email: String(claims.email).toLowerCase(), name: claims.name, refreshToken: j.refresh_token, accessToken: j.access_token, expiresIn: j.expires_in, scope: String(j.scope || '') };
 }
 
 /* ───────── Connected Google accounts ───────── */
 const tokenCache = new Map<string, { token: string; until: number }>();
 
-export async function saveAccount(email: string, refreshToken: string, accessToken?: string, expiresIn = 3000) {
+export async function saveAccount(email: string, refreshToken: string, accessToken?: string, expiresIn = 3000, scope = '') {
   await ready;
   const found = await query('select id from google_accounts where email = $1', [email]);
   const id = found[0]?.id ?? uid();
   await query(
-    'insert into google_accounts (id, email, refresh_enc) values ($1, $2, $3) on conflict (email) do update set refresh_enc = excluded.refresh_enc',
-    [id, email, encrypt(refreshToken)],
+    'insert into google_accounts (id, email, refresh_enc, can_write) values ($1, $2, $3, $4) on conflict (email) do update set refresh_enc = excluded.refresh_enc, can_write = excluded.can_write',
+    [id, email, encrypt(refreshToken), scope.split(' ').includes(WRITE_SCOPE) || scope.split(' ').includes('https://www.googleapis.com/auth/calendar')],
   );
   if (accessToken) tokenCache.set(id, { token: accessToken, until: Date.now() + (expiresIn - 60) * 1000 });
   return id as string;
@@ -62,8 +64,8 @@ async function accessToken(accountId: string): Promise<string> {
   }
 }
 
-async function api(accountId: string, url: string) {
-  const r = await fetch(url, { headers: { Authorization: `Bearer ${await accessToken(accountId)}` } });
+async function api(accountId: string, url: string, send?: unknown) {
+  const r = await fetch(url, { method: send ? 'POST' : 'GET', headers: { Authorization: `Bearer ${await accessToken(accountId)}`, ...(send ? { 'Content-Type': 'application/json' } : {}) }, body: send ? JSON.stringify(send) : undefined });
   if (!r.ok) {
     const e = (await r.json().catch(() => ({}))) as any;
     const reason = e?.error?.errors?.[0]?.reason || e?.error?.status || '';
@@ -77,14 +79,14 @@ async function api(accountId: string, url: string) {
 
 /** Re-reads an account's calendar list: adds new calendars (off by default, except the main one), keeps choices for known ones. */
 export async function syncCalendars(accountId: string) {
-  const j = await api(accountId, 'https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader');
+  const j = await api(accountId, `${CAL()}/users/me/calendarList?minAccessRole=reader`);
   const seen: string[] = [];
   for (const c of j.items || []) {
     const id = `${accountId}:${c.id}`; seen.push(id);
     await query(
-      `insert into calendars (id, account_id, gcal_id, name, color, enabled) values ($1, $2, $3, $4, $5, $6)
-       on conflict (id) do update set name = excluded.name, color = excluded.color`,
-      [id, accountId, c.id, c.summaryOverride || c.summary, c.backgroundColor ?? null, !!c.primary],
+      `insert into calendars (id, account_id, gcal_id, name, color, enabled, role) values ($1, $2, $3, $4, $5, $6, $7)
+       on conflict (id) do update set name = excluded.name, color = excluded.color, role = excluded.role`,
+      [id, accountId, c.id, c.summaryOverride || c.summary, c.backgroundColor ?? null, !!c.primary, c.accessRole ?? null],
     );
   }
   if (seen.length) await query('delete from calendars where account_id = $1 and not (id = any($2::text[]))', [accountId, seen]);
@@ -98,7 +100,7 @@ export async function listEvents(from: string, to: string): Promise<CalEvent[]> 
   await Promise.all(cals.map(async c => {
     const q = new URLSearchParams({ timeMin: from, timeMax: to, singleEvents: 'true', orderBy: 'startTime', maxResults: '250' });
     try {
-      const j = await api(c.account_id, `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.gcal_id)}/events?${q}`);
+      const j = await api(c.account_id, `${CAL()}/calendars/${encodeURIComponent(c.gcal_id)}/events?${q}`);
       for (const e of j.items || []) {
         if (e.status === 'cancelled' || !e.start) continue;
         out.push({
@@ -110,4 +112,26 @@ export async function listEvents(from: string, to: string): Promise<CalEvent[]> 
     } catch (e) { console.error(`calendar ${c.id}:`, (e as Error).message); } // one broken calendar never blanks the week
   }));
   return out.sort((a, b) => a.start.localeCompare(b.start));
+}
+
+export interface NewEvent { title: string; date: string; allDay: boolean; start?: string; end?: string; tz: string; location?: string }
+const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Adds an event to one of the connected calendars. */
+export async function createEvent(calendarId: string, e: NewEvent) {
+  const c = (await query('select c.gcal_id, c.account_id, c.role, a.can_write from calendars c join google_accounts a on a.id = c.account_id where c.id = $1', [calendarId]))[0];
+  if (!c) throw Object.assign(new Error('That calendar is not connected.'), { status: 404 });
+  if (!c.can_write || !['owner', 'writer'].includes(c.role)) throw Object.assign(new Error('Homeboard can only read that calendar. Reconnect Google in Setup and allow adding events.'), { status: 403 });
+  let body: Record<string, unknown>;
+  if (e.allDay) {
+    const next = new Date(`${e.date}T00:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
+    body = { summary: e.title, start: { date: e.date }, end: { date: next.toISOString().slice(0, 10) } };
+  } else {
+    if (!e.start || !hhmm.test(e.start)) throw Object.assign(new Error('Choose a start time.'), { status: 400 });
+    let end = e.end && hhmm.test(e.end) ? e.end : '';
+    if (!end || end <= e.start) { const [h, m] = e.start.split(':').map(Number); end = h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
+    body = { summary: e.title, start: { dateTime: `${e.date}T${e.start}:00`, timeZone: e.tz }, end: { dateTime: `${e.date}T${end}:00`, timeZone: e.tz } };
+  }
+  if (e.location) body.location = e.location;
+  const made = await api(c.account_id, `${CAL()}/calendars/${encodeURIComponent(c.gcal_id)}/events`, body);
+  return { id: made.id as string };
 }

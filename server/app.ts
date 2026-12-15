@@ -72,7 +72,7 @@ app.get('/auth/google/callback', wrap(async (req, res) => {
   if (mode === 'calendar') {
     if (req.auth?.t !== 'u') return void res.redirect('/');
     if (!id.refreshToken) return void res.status(400).send('Google did not return calendar access. Remove Homeboard at myaccount.google.com/permissions and try again.');
-    const accountId = await google.saveAccount(id.email, id.refreshToken, id.accessToken, id.expiresIn);
+    const accountId = await google.saveAccount(id.email, id.refreshToken, id.accessToken, id.expiresIn, id.scope);
     await google.syncCalendars(accountId);
     return void res.redirect('/setup?calendars=connected');
   }
@@ -167,15 +167,15 @@ async function loadState(today?: string) {
     query(`select g.*, coalesce(array_agg(gp.person_id) filter (where gp.person_id is not null), '{}') as assignees
            from groceries g left join grocery_people gp on gp.grocery_id = g.id
            where not g.done or g.done_at > now() - interval '21 days' group by g.id order by g.created_at`),
-    query('select id, account_id, name, color, person_id, enabled from calendars order by name'),
-    query('select id, email from google_accounts order by created_at'),
+    query('select c.id, c.account_id, c.name, c.color, c.person_id, c.enabled, c.role, a.can_write from calendars c join google_accounts a on a.id = c.account_id order by c.name'),
+    query('select id, email, can_write from google_accounts order by created_at'),
     getSetting('place', null), getSetting('units', 'f'),
   ]);
   return {
     people: people.map(p => ({ id: p.id, name: p.name, role: p.role, tone: p.tone, avatar: p.avatar, email: p.email })),
     tasks: tasks.map(mapItem), groceries: groceries.map(mapItem),
-    calendars: calendars.map(c => ({ id: c.id, accountId: c.account_id, name: c.name, color: c.color, personId: c.person_id, enabled: c.enabled })),
-    accounts, settings: { place, units }, google: { configured: google.configured() }, demo: DEMO,
+    calendars: calendars.map(c => ({ id: c.id, accountId: c.account_id, name: c.name, color: c.color, personId: c.person_id, enabled: c.enabled, canAdd: !!c.can_write && ['owner', 'writer'].includes(c.role) })),
+    accounts: accounts.map(a => ({ id: a.id, email: a.email, canWrite: !!a.can_write })), settings: { place, units }, google: { configured: google.configured() }, demo: DEMO,
   };
 }
 app.get('/api/state', wrap(async (req, res) => res.json(await loadState(typeof req.query.today === 'string' ? req.query.today : undefined))));
@@ -252,6 +252,15 @@ app.patch('/api/calendars/:id', wrap(async (req, res) => {
 app.post('/api/accounts/:id/sync', needUser, wrap(async (req, res) => { await google.syncCalendars(req.params.id); res.json({ ok: true }); }));
 app.delete('/api/accounts/:id', needUser, wrap(async (req, res) => { await query('delete from google_accounts where id = $1', [req.params.id]); res.json({ ok: true }); }));
 
+app.post('/api/events', wrap(async (req, res) => {
+  const b = req.body || {}, title = text(b.title, 300), date = String(b.date || '');
+  if (!title) return void res.status(400).json({ error: 'Give the event a name.' });
+  if (!DAYKEY.test(date)) return void res.status(400).json({ error: 'Choose a date.' });
+  let tz = 'UTC'; try { tz = new Intl.DateTimeFormat('en-US', { timeZone: String(b.timeZone) }).resolvedOptions().timeZone; } catch { /* keep UTC */ }
+  try {
+    res.json(await google.createEvent(String(b.calendarId || ''), { title, date, allDay: !!b.allDay, start: text(b.start, 5), end: text(b.end, 5), tz, location: text(b.location, 300) || undefined }));
+  } catch (e: any) { res.status(e.status || 502).json({ error: e.message || 'Google would not add that.' }); }
+}));
 app.get('/api/events', wrap(async (req, res) => {
   const from = text(req.query.from, 40), to = text(req.query.to, 40);
   if (!from || !to || isNaN(+new Date(from)) || isNaN(+new Date(to))) return void res.status(400).json({ error: 'from and to required' });

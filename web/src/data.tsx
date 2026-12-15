@@ -6,10 +6,12 @@ import type { AppState, Item, Me, Person, Repeat, Settings, Tag } from './lib/ty
 import { Toasts, type ToastMsg } from './components/Dialog';
 
 export interface ItemPatch { done?: boolean; tag?: Tag; title?: string; assignees?: string[]; repeat?: Repeat | null }
+export interface NewEvent { title: string; date: string; allDay: boolean; start?: string; end?: string; calendarId: string }
 export interface PersonInput { name: string; role: 'adult' | 'child'; avatar?: string | null; email?: string }
 
 interface Data {
   state: AppState; me: Me; offline: boolean; people: Person[]; person: (id: string) => Person | undefined;
+  eventsRev: number; addEvent: (e: NewEvent) => Promise<boolean>;
   reload: () => Promise<void>; toast: (title: string, desc?: string, icon?: string) => void;
   addTask: (title: string, tag: Tag, assignees: string[], repeat?: Repeat | null) => Promise<void>;
   updateTask: (id: string, p: ItemPatch) => void; deleteTask: (id: string) => void;
@@ -26,6 +28,7 @@ export const useData = () => useContext(Ctx)!;
 export function DataProvider({ me, children }: { me: Me; children: ReactNode }) {
   const { state, setState, reload, offline } = useAppState();
   const [toasts, setToasts] = useState<ToastMsg[]>([]);
+  const [eventsRev, setEventsRev] = useState(0); // bumped after an event is added, so every calendar view re-reads Google
   const toast = useCallback((title: string, desc?: string, icon?: string) => {
     const id = Date.now() + Math.random();
     setToasts(t => [...t, { id, title, desc, icon }]);
@@ -50,7 +53,13 @@ export function DataProvider({ me, children }: { me: Me; children: ReactNode }) 
       api.del(`/api/${path}/${id}`).catch(fail('delete that'));
     };
     return {
-      state, me, offline, people: state.people, person: id => state.people.find(p => p.id === id), reload, toast,
+      eventsRev, state, me, offline, people: state.people,
+      addEvent: async e => {
+        try {
+          await api.post('/api/events', { ...e, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+          setEventsRev(n => n + 1); toast('Added to Google Calendar', e.title, 'ri-calendar-event-line'); return true;
+        } catch (err) { toast('Could not add the event', (err as Error).message, 'ri-error-warning-line'); return false; }
+      }, person: id => state.people.find(p => p.id === id), reload, toast,
       addTask: (title, tag, assignees, repeat) => add('tasks', { title, tag, assignees, repeat: repeat ?? undefined, today: dateKey(new Date()) }, repeat ? 'Repeating task added' : 'Task added', title, repeat ? 'ri-repeat-line' : 'ri-checkbox-circle-line'),
       updateTask: (id, p) => upd('tasks', 'tasks', id, p), deleteTask: id => del('tasks', 'tasks', id),
       addGrocery: (name, assignees = []) => add('groceries', { name, assignees }, 'Added to groceries', name, 'ri-shopping-basket-2-line'),
@@ -65,7 +74,7 @@ export function DataProvider({ me, children }: { me: Me; children: ReactNode }) 
         api.patch(`/api/calendars/${id}`, p).catch(fail('save that calendar'));
       },
     };
-  }, [state, me, offline, reload, setState, toast]);
+  }, [state, me, offline, reload, setState, toast, eventsRev]);
 
   if (!value) return <div className="boot">{offline ? 'Cannot reach Homeboard. Retrying…' : 'Loading…'}</div>;
   return <Ctx.Provider value={value}>{children}<Toasts items={toasts} /></Ctx.Provider>;

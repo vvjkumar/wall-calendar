@@ -66,6 +66,8 @@ create table if not exists routine_people (
   primary key (routine_id, person_id)
 );
 alter table tasks add column if not exists routine_id text references routines(id) on delete set null;
+alter table google_accounts add column if not exists can_write boolean not null default false;
+alter table calendars add column if not exists role text;
 create table if not exists pairings (
   code text primary key, secret text not null, device_id text, name text, approved boolean not null default false, expires_at timestamptz not null
 );
