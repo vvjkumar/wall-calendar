@@ -35,7 +35,7 @@ export default function Phone({ theme, onTheme }: { theme: ThemePref; onTheme: (
             <ListsView tab="tasks" compact />
           </>
         )}
-        {tab === 'groceries' && <Groceries count={state.groceries.filter(g => !g.done).length} onAdd={() => setAdd(true)} />}
+        {tab === 'groceries' && <Groceries count={state.groceries.filter(g => !g.done).length} />}
         {tab === 'more' && <More theme={theme} onTheme={onTheme} />}
       </main>
       <nav className="ph-tabs" aria-label="Sections">
@@ -50,12 +50,12 @@ export default function Phone({ theme, onTheme }: { theme: ThemePref; onTheme: (
   );
 }
 
-function Hero({ eyebrow, figure, unit, onAdd }: { eyebrow: string; figure: number; unit: string; onAdd: () => void }) {
+function Hero({ eyebrow, figure, unit, onAdd }: { eyebrow: string; figure: number; unit: string; onAdd?: () => void }) {
   return (
     <section className="card feature ph-hero">
       <div className="ph-hero-row">
         <div><span className="eyebrow">{eyebrow}</span><div className="ph-fig"><b>{figure}</b><span>{unit}</span></div></div>
-        <button className="btn primary" type="button" onClick={onAdd}><i className="ri-add-line" aria-hidden="true" />Add</button>
+        {onAdd && <button className="btn primary" type="button" onClick={onAdd}><i className="ri-add-line" aria-hidden="true" />Add</button>}
       </div>
     </section>
   );
@@ -90,7 +90,7 @@ function Today({ onAdd, onTasks }: { onAdd: () => void; onTasks: () => void }) {
               <div className="ph-wx"><i className={icon(wx.now.code, wx.now.day)} aria-hidden="true" /><b>{wx.now.temp}&deg;</b><div><span>{wx.condition}</span><small>High {wx.now.hi} &middot; Low {wx.now.lo}</small></div></div>
             ) : <div className="ph-wx"><div><span>{place ? 'Loading the forecast…' : 'No city set yet'}</span>{!place && <small>Add one in Family, then Set up</small>}</div></div>}
           </div>
-          <button className="btn primary" type="button" onClick={onAdd}><i className="ri-add-line" aria-hidden="true" />Add</button>
+          {onAdd && <button className="btn primary" type="button" onClick={onAdd}><i className="ri-add-line" aria-hidden="true" />Add</button>}
         </div>
         {next && <div className="ph-next"><small>Next, {fmtTime(new Date(next.start))}</small><b>{next.title}</b></div>}
       </section>
@@ -123,12 +123,12 @@ function Today({ onAdd, onTasks }: { onAdd: () => void; onTasks: () => void }) {
   );
 }
 
-function Groceries({ count, onAdd }: { count: number; onAdd: () => void }) {
+function Groceries({ count }: { count: number }) {
   const { addGrocery } = useData();
   const [draft, setDraft] = useState('');
   return (
     <>
-      <Hero eyebrow="Groceries" figure={count} unit={count === 1 ? 'item' : 'items'} onAdd={onAdd} />
+      <Hero eyebrow="Groceries" figure={count} unit={count === 1 ? 'item' : 'items'} />
       <form className="wl-add ph-add" onSubmit={e => { e.preventDefault(); if (draft.trim()) { addGrocery(draft.trim()); setDraft(''); } }}>
         <input className="input" value={draft} onChange={e => setDraft(e.target.value)} placeholder="Add an item" aria-label="Add a grocery item" enterKeyHint="done" />
         <button className="btn secondary icon" type="submit" aria-label="Add item"><i className="ri-add-line" aria-hidden="true" /></button>
