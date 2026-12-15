@@ -25,8 +25,8 @@
 <body>
 <main id="ask" hidden>
   <h1>Where is Homeboard?</h1>
-  <p>Enter the address of the computer running Homeboard, for example <b>192.168.68.20:3000</b>. Both need to be on the same Wi-Fi.</p>
-  <input id="addr" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="192.168.68.20:3000" aria-label="Homeboard address">
+  <p>Enter the address of your Homeboard site.</p>
+  <input id="addr" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="your-site.vercel.app" aria-label="Homeboard address">
   <div class="err" id="err" role="status"></div>
   <div class="row"><button class="go" id="save" type="button">Connect</button></div>
 </main>
@@ -37,6 +37,7 @@
 </main>
 <script>
   var KEY = 'hb-server';
+  var DEFAULT_URL = 'https://wall-calendar-vishalavijayakumar-8623.vercel.app'; // built in, so nothing needs typing
   var $ = function (id) { return document.getElementById(id); };
   var timer = 0;
 
@@ -57,7 +58,7 @@
     show('wait'); $('waitmsg').textContent = 'Looking for the server at ' + url.replace(/^https?:\/\//, '') + '…';
     reachable(url).then(function (ok) {
       if (ok) { location.replace(url + '/#app'); return; }
-      $('waitmsg').textContent = 'Cannot reach ' + url.replace(/^https?:\/\//, '') + '. Is the computer on? Trying again in a few seconds.';
+      $('waitmsg').textContent = 'Cannot reach ' + url.replace(/^https?:\/\//, '') + '. Is the Wi-Fi on? Trying again in a few seconds.';
       timer = setTimeout(function () { start(url); }, 8000); // a power cut or reboot is fine: it keeps trying
     });
   }
@@ -69,11 +70,11 @@
     $('err').textContent = ''; localStorage.setItem(KEY, url); start(url);
   };
   $('addr').onkeydown = function (e) { if (e.key === 'Enter') $('save').click(); };
-  $('again').onclick = function () { start(localStorage.getItem(KEY)); };
+  $('again').onclick = function () { start(localStorage.getItem(KEY) || DEFAULT_URL); };
   $('change').onclick = ask;
 
-  var saved = localStorage.getItem(KEY);
-  if (saved && location.search.indexOf('change') < 0) start(saved); else ask();
+  var saved = localStorage.getItem(KEY) || DEFAULT_URL;
+  if (location.search.indexOf('change') < 0) start(saved); else ask();
 </script>
 </body>
 </html>
