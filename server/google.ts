@@ -64,7 +64,14 @@ async function accessToken(accountId: string): Promise<string> {
 
 async function api(accountId: string, url: string) {
   const r = await fetch(url, { headers: { Authorization: `Bearer ${await accessToken(accountId)}` } });
-  if (!r.ok) throw new Error(`Google Calendar ${r.status}`);
+  if (!r.ok) {
+    const e = (await r.json().catch(() => ({}))) as any;
+    const reason = e?.error?.errors?.[0]?.reason || e?.error?.status || '';
+    const msg = String(e?.error?.message || '').replace(/<[^>]+>/g, '').slice(0, 220);
+    const hint = reason === 'accessNotConfigured' || /has not been used|disabled/i.test(msg) ? ' Enable the Google Calendar API in your Google Cloud project (APIs & Services, Library).'
+      : /insufficient|scope/i.test(reason + msg) ? ' Sign in again and tick the calendar permission on Google\u2019s consent screen.' : '';
+    throw new Error(`Google Calendar ${r.status}: ${msg || reason}.${hint}`);
+  }
   return (await r.json()) as any;
 }
 
