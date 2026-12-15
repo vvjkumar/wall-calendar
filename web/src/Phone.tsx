@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { addDays, dateKey, DOW, fmtShort, fmtTime, sameDay, startOfWeek } from './lib/dates';
+import { addDays, dateKey, DOW, fmtTime, sameDay, startOfWeek } from './lib/dates';
 import { groupByDay } from './lib/events';
 import { go } from './lib/router';
 import { api } from './lib/api';
@@ -7,6 +7,7 @@ import { icon } from './lib/weather';
 import { useEvents, useNow, useWeather } from './hooks';
 import { useData } from './data';
 import { Avatar } from './components/People';
+import { Agenda, type Jump } from './components/Agenda';
 import { ListsView } from './components/ListsPage';
 import { QuickAdd, EditItem } from './components/QuickAdd';
 import type { ThemePref } from './components/Setup';
@@ -20,7 +21,7 @@ export default function Phone({ theme, onTheme }: { theme: ThemePref; onTheme: (
   const [tab, setTab] = useState<Tab>('today');
   const [add, setAdd] = useState(false);
   const { state } = useData();
-  const open = state.tasks.filter(t => !t.done && t.tag === 'today').length, toGet = state.groceries.filter(g => !g.done).length;
+  const open = state.tasks.filter(t => !t.done && t.tag === 'today').length;
   const addKind = tab === 'tasks' ? 'task' : tab === 'groceries' ? 'grocery' : undefined;
 
   return (
@@ -33,7 +34,7 @@ export default function Phone({ theme, onTheme }: { theme: ThemePref; onTheme: (
             <ListsView tab="tasks" compact />
           </>
         )}
-        {tab === 'groceries' && <Groceries toGet={toGet} onAdd={() => setAdd(true)} />}
+        {tab === 'groceries' && <Groceries count={state.groceries.filter(g => !g.done).length} onAdd={() => setAdd(true)} />}
         {tab === 'more' && <More theme={theme} onTheme={onTheme} />}
       </main>
       <nav className="ph-tabs" aria-label="Sections">
@@ -61,18 +62,22 @@ function Hero({ eyebrow, figure, unit, onAdd }: { eyebrow: string; figure: numbe
 
 function Today({ onAdd, onTasks }: { onAdd: () => void; onTasks: () => void }) {
   const now = useNow(30_000);
-  const { state, people, updateTask } = useData();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const { state, updateTask, people } = useData();
+  const today = useMemo(() => new Date(now.getFullYear(), now.getMonth(), now.getDate()), [now.getFullYear(), now.getMonth(), now.getDate()]);
   const [selected, setSelected] = useState(today);
+  const [jump, setJump] = useState<Jump>({ date: today, n: 0 });
   const ws = startOfWeek(selected);
-  const events = useEvents(ws, addDays(ws, 7), state.calendars.filter(c => c.enabled).map(c => c.id + c.personId).join(',') + state.accounts.length);
-  const byDay = useMemo(() => groupByDay(events), [events]);
+  const calKey = state.calendars.filter(c => c.enabled).map(c => c.id + c.personId).join(',') + state.accounts.length;
+  const weekEvents = useEvents(ws, addDays(ws, 7), calKey);
+  const byDay = useMemo(() => groupByDay(weekEvents), [weekEvents]);
+  const todayEvents = useEvents(today, addDays(today, 1), calKey);
   const { place, units } = state.settings;
   const wx = useWeather(!!place, `${place?.lat},${place?.lon},${units}`);
-  const list = byDay.get(dateKey(selected)) ?? [];
-  const next = (byDay.get(dateKey(today)) ?? []).find(e => !e.allDay && new Date(e.start) > now);
+  const next = groupByDay(todayEvents).get(dateKey(today))?.find(e => !e.allDay && new Date(e.start) > now);
   const todays = state.tasks.filter(t => t.tag === 'today' && !t.done).slice(0, 4);
   const hasCal = state.accounts.length > 0 || state.demo;
+
+  const pick = (d: Date) => { const t = +d < +today ? today : d; setSelected(t); setJump(j => ({ date: t, n: j.n + 1 })); };
 
   return (
     <>
@@ -86,7 +91,6 @@ function Today({ onAdd, onTasks }: { onAdd: () => void; onTasks: () => void }) {
           </div>
           <button className="btn primary" type="button" onClick={onAdd}><i className="ri-add-line" aria-hidden="true" />Add</button>
         </div>
-        {wx && <p className="ph-sum">{wx.summary}</p>}
         {next && <div className="ph-next"><small>Next, {fmtTime(new Date(next.start))}</small><b>{next.title}</b></div>}
       </section>
 
@@ -94,24 +98,14 @@ function Today({ onAdd, onTasks }: { onAdd: () => void; onTasks: () => void }) {
         {Array.from({ length: 7 }, (_, i) => addDays(ws, i)).map(d => {
           const w = wx?.days[dateKey(d)], n = byDay.get(dateKey(d))?.length ?? 0;
           return (
-            <button key={dateKey(d)} type="button" className={sameDay(d, today) ? 'is-today' : ''} aria-pressed={sameDay(d, selected)} onClick={() => setSelected(d)} aria-label={`${d.toDateString()}, ${n} events`}>
+            <button key={dateKey(d)} type="button" className={sameDay(d, today) ? 'is-today' : ''} aria-pressed={sameDay(d, selected)} onClick={() => pick(d)} aria-label={`${d.toDateString()}, ${n} events`}>
               <small>{DOW[d.getDay()]}</small><b>{d.getDate()}</b>{w ? <i className={icon(w.code)} aria-hidden="true" /> : <i />}<span className="ph-dot" data-n={Math.min(n, 3)} />
             </button>
           );
         })}
       </div>
 
-      <section className="ph-sec">
-        <div className="ph-sec-h"><h2 className="h3">{sameDay(selected, today) ? 'Today' : selected.toLocaleDateString('en-US', { weekday: 'long' })}</h2><span className="muted small">{fmtShort(selected)}</span></div>
-        {list.map(e => (
-          <div className="ph-ev" key={e.id}>
-            <span className="ph-ev-t">{e.allDay ? 'All day' : fmtTime(new Date(e.start))}</span>
-            <b>{e.title}</b>
-            {e.personId && <Avatar person={people.find(p => p.id === e.personId)} size={28} />}
-          </div>
-        ))}
-        {!list.length && <div className="wl-empty">{hasCal ? 'Nothing planned.' : 'No calendar connected yet.'}</div>}
-      </section>
+      <div className="ph-agenda"><Agenda today={today} jump={jump} onVisible={setSelected} days={wx?.days ?? {}} version={calKey} hasCalendar={hasCal} onSetup={() => go('/setup')} /></div>
 
       <section className="ph-sec">
         <div className="ph-sec-h"><h2 className="h3">Tasks today</h2><button className="btn ghost sm" type="button" onClick={onTasks}>See all</button></div>
@@ -128,12 +122,12 @@ function Today({ onAdd, onTasks }: { onAdd: () => void; onTasks: () => void }) {
   );
 }
 
-function Groceries({ toGet, onAdd }: { toGet: number; onAdd: () => void }) {
+function Groceries({ count, onAdd }: { count: number; onAdd: () => void }) {
   const { addGrocery } = useData();
   const [draft, setDraft] = useState('');
   return (
     <>
-      <Hero eyebrow="Groceries" figure={toGet} unit="to get" onAdd={onAdd} />
+      <Hero eyebrow="Groceries" figure={count} unit={count === 1 ? 'item' : 'items'} onAdd={onAdd} />
       <form className="wl-add ph-add" onSubmit={e => { e.preventDefault(); if (draft.trim()) { addGrocery(draft.trim()); setDraft(''); } }}>
         <input className="input" value={draft} onChange={e => setDraft(e.target.value)} placeholder="Add an item" aria-label="Add a grocery item" enterKeyHint="done" />
         <button className="btn secondary icon" type="submit" aria-label="Add item"><i className="ri-add-line" aria-hidden="true" /></button>

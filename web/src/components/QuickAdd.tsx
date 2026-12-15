@@ -8,7 +8,7 @@ const TAGS: [Tag, string][] = [['today', 'Today'], ['week', 'This week'], ['back
 
 interface AddProps { open: boolean; onClose: () => void; kind?: 'task' | 'grocery' }
 
-/** Add a task or a grocery, and say who it is for: one person, several, or everyone. */
+/** Add a task (and say who it is for: one person, several, or everyone) or a grocery (the whole household's, never one person's). */
 export function QuickAdd({ open, onClose, kind: forced }: AddProps) {
   const { people, addTask, addGrocery } = useData();
   const [kind, setKind] = useState<'task' | 'grocery'>(forced ?? 'task');
@@ -19,7 +19,7 @@ export function QuickAdd({ open, onClose, kind: forced }: AddProps) {
   useEffect(() => { if (open) { setText(''); setWho([]); setKind(forced ?? 'task'); setTimeout(() => input.current?.focus(), 60); } }, [open, forced]);
   const submit = () => {
     const v = text.trim(); if (!v) { input.current?.focus(); return; }
-    if (kind === 'task') addTask(v, tag, who); else addGrocery(v, who);
+    if (kind === 'task') addTask(v, tag, who); else addGrocery(v);
     onClose();
   };
   return (
@@ -41,8 +41,7 @@ export function QuickAdd({ open, onClose, kind: forced }: AddProps) {
           {TAGS.map(([k, l]) => <button key={k} className="chip" type="button" aria-pressed={tag === k} onClick={() => setTag(k)}>{l}</button>)}
         </div>
       )}
-      <p className="wl-label">{kind === 'task' ? 'Who is it for?' : 'Who is buying it?'}</p>
-      <AssigneePicker people={people} value={who} onChange={setWho} />
+      {kind === 'task' && <><p className="wl-label">Who is it for?</p><AssigneePicker people={people} value={who} onChange={setWho} /></>}
     </Dialog>
   );
 }
@@ -54,7 +53,7 @@ export function EditItem({ item, kind, onClose }: { item: Item | null; kind: 'ta
   useEffect(() => { if (item) { setTitle(item.title); setTag(item.tag); setWho(item.assignees); } }, [item?.id]);
   if (!item) return null;
   const save = () => {
-    const p = { title: title.trim() || item.title, assignees: who, ...(kind === 'task' ? { tag } : {}) };
+    const p = { title: title.trim() || item.title, ...(kind === 'task' ? { tag, assignees: who } : {}) };
     (kind === 'task' ? updateTask : updateGrocery)(item.id, p); onClose();
   };
   return (
@@ -62,8 +61,7 @@ export function EditItem({ item, kind, onClose }: { item: Item | null; kind: 'ta
       foot={<><button className="btn ghost danger-text" type="button" onClick={() => { (kind === 'task' ? deleteTask : deleteGrocery)(item.id); onClose(); }}><i className="ri-delete-bin-line" aria-hidden="true" />Delete</button><span className="grow" /><button className="btn ghost" type="button" onClick={onClose}>Cancel</button><button className="btn primary" type="button" onClick={save}>Save</button></>}>
       <label className="field"><span className="label">{kind === 'task' ? 'Task' : 'Item'}</span><input className="input" value={title} onChange={e => setTitle(e.target.value)} /></label>
       {kind === 'task' && <div className="wl-who" role="group" aria-label="List">{TAGS.map(([k, l]) => <button key={k} className="chip" type="button" aria-pressed={tag === k} onClick={() => setTag(k)}>{l}</button>)}</div>}
-      <p className="wl-label">Who is it for?</p>
-      <AssigneePicker people={people} value={who} onChange={setWho} />
+      {kind === 'task' && <><p className="wl-label">Who is it for?</p><AssigneePicker people={people} value={who} onChange={setWho} /></>}
     </Dialog>
   );
 }

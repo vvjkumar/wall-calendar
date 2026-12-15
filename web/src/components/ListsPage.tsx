@@ -12,10 +12,10 @@ type Section = { key: string; title: string; icon: string; items: Item[]; done?:
 export function ListsView({ tab, compact }: { tab: 'tasks' | 'groceries'; compact: boolean }) {
   const { state, people, updateTask, updateGrocery, clearGroceries } = useData();
   const [who, setWho] = useState<string | null>(null);
-  const [sec, setSec] = useState<string>(tab === 'tasks' ? 'today' : 'toget');
+  const [sec, setSec] = useState<string>(tab === 'tasks' ? 'today' : 'all');
   const [edit, setEdit] = useState<Item | null>(null);
 
-  const mine = (i: Item) => !who || i.assignees.length === 0 || i.assignees.includes(who);
+  const mine = (i: Item) => tab === 'groceries' || !who || i.assignees.length === 0 || i.assignees.includes(who);
   const byDate = (a: Item, b: Item) => a.createdAt.localeCompare(b.createdAt);
   const doneRecent = (list: Item[]) => list.filter(i => i.done && sameWeek(i.doneAt) && mine(i)).sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''));
   const tasks = state.tasks, groceries = state.groceries;
@@ -28,25 +28,25 @@ export function ListsView({ tab, compact }: { tab: 'tasks' | 'groceries'; compac
         { key: 'done', title: 'Done this week', icon: 'ri-check-double-line', items: doneRecent(tasks), done: true },
       ]
     : [
-        { key: 'toget', title: 'To get', icon: 'ri-shopping-basket-2-line', items: groceries.filter(g => !g.done && mine(g)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) },
-        { key: 'done', title: 'Got this week', icon: 'ri-check-double-line', items: doneRecent(groceries), done: true },
+        /* One plain list for the household: what is left, then what was just ticked, struck through */
+        { key: 'all', title: 'Groceries', icon: 'ri-shopping-basket-2-line', items: [...groceries.filter(g => !g.done).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), ...doneRecent(groceries)] },
       ];
   const shown = compact ? sections.filter(s => s.key === (sections.some(x => x.key === sec) ? sec : sections[0].key)) : sections;
-  const count = (id: string) => (tab === 'tasks' ? tasks : groceries).filter(i => !i.done && i.assignees.includes(id)).length;
+  const count = (id: string) => tasks.filter(i => !i.done && i.assignees.includes(id)).length;
   const update = tab === 'tasks' ? updateTask : updateGrocery;
 
   return (
     <>
-      <div className="lp-filters" role="group" aria-label="Show">
+      {tab === 'tasks' && <div className="lp-filters" role="group" aria-label="Show">
         <button type="button" className="chip" aria-pressed={!who} onClick={() => setWho(null)}><Avatar size={26} />Everyone</button>
         {people.map(p => (
           <button key={p.id} type="button" className="chip" aria-pressed={who === p.id} onClick={() => setWho(who === p.id ? null : p.id)}>
             <Avatar person={p} size={26} />{p.name}<b>{count(p.id)}</b>
           </button>
         ))}
-      </div>
+      </div>}
 
-      {compact && (
+      {compact && tab === 'tasks' && (
         <div className="lp-secs" role="group" aria-label="Section">
           {sections.map(s => <button key={s.key} type="button" className="chip" aria-pressed={shown[0].key === s.key} onClick={() => setSec(s.key)}>{s.title} <b>{s.items.length}</b></button>)}
         </div>
@@ -55,22 +55,22 @@ export function ListsView({ tab, compact }: { tab: 'tasks' | 'groceries'; compac
       <div className={`lp-cols${compact ? ' one' : ''}`} style={{ gridTemplateColumns: compact ? undefined : `repeat(${sections.length}, minmax(0, 1fr))` }}>
         {shown.map(s => (
           <section key={s.key} className={`lp-col${s.done ? ' is-done' : ''}`} aria-label={s.title}>
-            {!compact && <div className="lp-col-h"><i className={s.icon} aria-hidden="true" /><h2 className="h3">{s.title}</h2><span className="badge">{s.items.length}</span></div>}
+            {!compact && tab === 'tasks' && <div className="lp-col-h"><i className={s.icon} aria-hidden="true" /><h2 className="h3">{s.title}</h2><span className="badge">{s.items.length}</span></div>}
             <div className="lp-rows">
               {s.items.map(i => (
                 <div key={i.id} className={`wl-task lp-row${i.done ? ' done' : ''}`}>
                   <label className="check"><input type="checkbox" checked={i.done} onChange={e => { navigator.vibrate?.(8); update(i.id, { done: e.target.checked }); }} aria-label={`${i.done ? 'Not done' : 'Done'}: ${i.title}`} /><span className="box" /></label>
                   <button type="button" className="wl-tt-btn" onClick={() => setEdit(i)}>
                     <span className="wl-tt">{i.title}</span>
-                    {i.done && i.doneAt && <small className="lp-when">{new Date(i.doneAt).toLocaleDateString('en-US', { weekday: 'long' })}</small>}
-                    {!i.done && <small className="lp-who">{i.assignees.length ? i.assignees.map(id => people.find(p => p.id === id)?.name).filter(Boolean).join(', ') : 'Everyone'}</small>}
+                    {i.done && i.doneAt && tab === 'tasks' && <small className="lp-when">{new Date(i.doneAt).toLocaleDateString('en-US', { weekday: 'long' })}</small>}
+                    {!i.done && tab === 'tasks' && <small className="lp-who">{i.assignees.length ? i.assignees.map(id => people.find(p => p.id === id)?.name).filter(Boolean).join(', ') : 'Everyone'}</small>}
                   </button>
-                  <AvatarStack people={people} ids={i.assignees} size={30} max={3} />
+                  {tab === 'tasks' && <AvatarStack people={people} ids={i.assignees} size={30} max={3} />}
                 </div>
               ))}
-              {!s.items.length && <div className="wl-empty">{s.done ? 'Nothing finished yet this week.' : 'All clear.'}</div>}
+              {!s.items.length && <div className="wl-empty">{tab === 'groceries' ? 'The list is empty.' : s.done ? 'Nothing finished yet this week.' : 'All clear.'}</div>}
             </div>
-            {tab === 'groceries' && s.done && s.items.length > 0 && <button className="btn ghost sm lp-clear" type="button" onClick={clearGroceries}>Clear ticked</button>}
+            {tab === 'groceries' && s.items.some(i => i.done) && <button className="btn ghost sm lp-clear" type="button" onClick={clearGroceries}>Clear ticked</button>}
           </section>
         ))}
       </div>

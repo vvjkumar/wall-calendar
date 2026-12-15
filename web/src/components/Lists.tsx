@@ -14,14 +14,14 @@ export function Lists() {
   const { state } = useData();
   const [panel, setPanel] = useState<'tasks' | 'groceries'>('tasks');
   const [edit, setEdit] = useState<Item | null>(null);
-  const todayOpen = state.tasks.filter(t => t.tag === 'today' && !t.done).length, toGet = state.groceries.filter(g => !g.done).length;
+  const todayOpen = state.tasks.filter(t => t.tag === 'today' && !t.done).length;
   return (
     <div className="wl-stack wl-lists">
       <section className="card wl-card wl-listcard" aria-label="Tasks and groceries">
         <div className="wl-h">
           <div className="wl-pill2" role="tablist" aria-label="List">
             <button className="chip" type="button" role="tab" aria-selected={panel === 'tasks'} aria-pressed={panel === 'tasks'} onClick={() => setPanel('tasks')}><i className="ri-checkbox-circle-line" aria-hidden="true" />Tasks <b>{todayOpen}</b></button>
-            <button className="chip" type="button" role="tab" aria-selected={panel === 'groceries'} aria-pressed={panel === 'groceries'} onClick={() => setPanel('groceries')}><i className="ri-shopping-basket-2-line" aria-hidden="true" />Groceries <b>{toGet}</b></button>
+            <button className="chip" type="button" role="tab" aria-selected={panel === 'groceries'} aria-pressed={panel === 'groceries'} onClick={() => setPanel('groceries')}><i className="ri-shopping-basket-2-line" aria-hidden="true" />Groceries</button>
           </div>
           <button className="icon-btn" type="button" aria-label="Open the full list" onClick={() => go(`/lists?tab=${panel}`)}><i className="ri-expand-diagonal-line" aria-hidden="true" /></button>
         </div>
@@ -64,7 +64,7 @@ function TasksBody({ onEdit }: { onEdit: (i: Item) => void }) {
 }
 
 function GroceriesBody({ onEdit }: { onEdit: (i: Item) => void }) {
-  const { state, people, updateGrocery, addGrocery, clearGroceries } = useData();
+  const { state, updateGrocery, addGrocery, clearGroceries } = useData();
   const [draft, setDraft] = useState('');
   const { groceries } = state;
   const groc = groceries.filter(g => !g.done || sameWeek(g.doneAt)).sort((a, b) => Number(a.done) - Number(b.done) || b.createdAt.localeCompare(a.createdAt));
@@ -79,12 +79,11 @@ function GroceriesBody({ onEdit }: { onEdit: (i: Item) => void }) {
           <div key={g.id} className={`wl-g${g.done ? ' done' : ''}`}>
             <label className="check"><input type="checkbox" checked={g.done} onChange={e => { navigator.vibrate?.(8); updateGrocery(g.id, { done: e.target.checked }); }} aria-label={`Got: ${g.title}`} /><span className="box" /></label>
             <button type="button" className="wl-tt-btn" onClick={() => onEdit(g)}><span className="wl-tt">{g.title}</span></button>
-            {g.assignees.length > 0 && <AvatarStack people={people} ids={g.assignees} size={26} max={2} />}
           </div>
         ))}
         {!groc.length && <div className="wl-empty">The list is empty.</div>}
       </div>
-      <div className="row between wl-foot"><span className="small muted">Shared with everyone at home</span><button className="btn ghost sm" type="button" onClick={clearGroceries} disabled={!groceries.some(g => g.done)}>Clear ticked</button></div>
+      <div className="row between wl-foot"><span /><button className="btn ghost sm" type="button" onClick={clearGroceries} disabled={!groceries.some(g => g.done)}>Clear ticked</button></div>
     </div>
   );
 }

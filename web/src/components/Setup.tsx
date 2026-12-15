@@ -26,7 +26,7 @@ function PersonCard({ p }: { p: Person }) {
       <input ref={file} type="file" accept="image/*" hidden onChange={e => { pick(e.target.files?.[0]); e.target.value = ''; }} />
       <div className="su-fields">
         <input className="input" value={name} aria-label="Name" onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name !== p.name && updatePerson(p.id, { name: name.trim() })} />
-        <input className="input" value={email} aria-label="Google email (optional)" placeholder="Google email, so they can sign in" inputMode="email" autoCapitalize="off" onChange={e => setEmail(e.target.value)} onBlur={() => email !== (p.email ?? '') && updatePerson(p.id, { email })} />
+        <input className="input" value={email} aria-label="Google email (optional)" placeholder="Google email (optional)" inputMode="email" autoCapitalize="off" onChange={e => setEmail(e.target.value)} onBlur={() => email !== (p.email ?? '') && updatePerson(p.id, { email })} />
         <div className="row between">
           <Seg label="Role" value={p.role} options={[['adult', 'Adult'], ['child', 'Child']]} onChange={role => updatePerson(p.id, { role })} />
           {me.kind === 'person' && people.length > 1 && <button className="btn ghost sm danger-text" type="button" onClick={() => { if (confirm(`Remove ${p.name}? Their tasks stay, unassigned.`)) deletePerson(p.id); }}><i className="ri-delete-bin-line" aria-hidden="true" />Remove</button>}
