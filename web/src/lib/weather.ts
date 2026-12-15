@@ -28,7 +28,7 @@ export function buildWeather(raw: any): Wx {
   const h = raw.hourly, d = raw.daily, cur = raw.current;
   const hourKey = String(cur.time).slice(0, 13);
   let at = h.time.findIndex((t: string) => t.startsWith(hourKey)); if (at < 0) at = 0;
-  const hours: Hour[] = [0, 3, 6, 9, 12].map(off => at + off).filter(i => i < h.time.length).map(i => ({
+  const hours: Hour[] = [0, 3, 6, 9, 12, 15, 18].map(off => at + off).filter(i => i < h.time.length).map(i => ({
     label: i === at ? 'Now' : clock(hourOf(h.time[i])), temp: Math.round(h.temperature_2m[i]), code: h.weather_code[i], day: !!h.is_day[i],
   }));
   const days: Record<string, DayWx> = {};

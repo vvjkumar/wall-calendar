@@ -18,7 +18,6 @@ export function Banner({ wx, units, hasPlace, onSetup }: { wx: Wx | null; units:
             <span className="wl-bar-t">{wx.now.temp}<sup>&deg;{units.toUpperCase()}</sup></span>
             <div><div className="wl-cond">{wx.condition}</div><div className="wl-sub">High {wx.now.hi} &middot; Low {wx.now.lo} &middot; Feels like {wx.now.feels}</div></div>
           </div>
-          <p className="wl-sub wl-bar-sum">{wx.summary}</p>
           <div className="wl-hours" style={{ gridTemplateColumns: `repeat(${wx.hours.length}, minmax(0, 1fr))` }}>
             {wx.hours.map((h, i) => (
               <div key={i} className={`wl-hr${i === 0 ? ' now' : ''}`}><small>{h.label}</small><i className={icon(h.code, h.day)} aria-hidden="true" /><b>{h.temp}&deg;</b></div>

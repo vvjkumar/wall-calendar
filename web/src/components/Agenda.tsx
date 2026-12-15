@@ -91,7 +91,7 @@ export function Agenda({ today, jump, onVisible, days, version, hasCalendar, onS
                     <div className="wl-ag-ev" key={e.id + k}>
                       <small>{e.allDay ? 'All day' : fmtTime(new Date(e.start))}</small>
                       <b>{e.title}</b>
-                      {e.personId && <Avatar person={people.find(p => p.id === e.personId)} size={26} />}
+                      {e.personId && <Avatar person={people.find(p => p.id === e.personId)} size={22} />}
                     </div>
                   ))}
                   {!evs.length && <div className="wl-none">Nothing planned</div>}
