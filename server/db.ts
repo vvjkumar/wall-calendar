@@ -57,6 +57,15 @@ create table if not exists calendars (
 create table if not exists devices (
   id text primary key, name text not null, created_at timestamptz not null default now(), last_seen timestamptz
 );
+create table if not exists routines (
+  id text primary key, title text not null, tag text not null default 'today', freq text not null, days int[] not null default '{}',
+  next_due text not null, created_at timestamptz not null default now()
+);
+create table if not exists routine_people (
+  routine_id text not null references routines(id) on delete cascade, person_id text not null references people(id) on delete cascade,
+  primary key (routine_id, person_id)
+);
+alter table tasks add column if not exists routine_id text references routines(id) on delete set null;
 create table if not exists pairings (
   code text primary key, secret text not null, device_id text, name text, approved boolean not null default false, expires_at timestamptz not null
 );

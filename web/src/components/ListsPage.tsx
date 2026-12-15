@@ -4,6 +4,7 @@ import { EditItem, QuickAdd } from './QuickAdd';
 import { sameWeek } from './Lists';
 import { useData } from '../data';
 import { go } from '../lib/router';
+import { describeRepeat } from '../lib/repeat';
 import type { Item } from '../lib/types';
 
 type Section = { key: string; title: string; icon: string; items: Item[]; done?: boolean };
@@ -63,7 +64,7 @@ export function ListsView({ tab, compact }: { tab: 'tasks' | 'groceries'; compac
                   <button type="button" className="wl-tt-btn" onClick={() => setEdit(i)}>
                     <span className="wl-tt">{i.title}</span>
                     {i.done && i.doneAt && tab === 'tasks' && <small className="lp-when">{new Date(i.doneAt).toLocaleDateString('en-US', { weekday: 'long' })}</small>}
-                    {!i.done && tab === 'tasks' && <small className="lp-who">{i.assignees.length ? i.assignees.map(id => people.find(p => p.id === id)?.name).filter(Boolean).join(', ') : 'Everyone'}</small>}
+                    {!i.done && tab === 'tasks' && <small className="lp-who">{i.assignees.length ? i.assignees.map(id => people.find(p => p.id === id)?.name).filter(Boolean).join(', ') : 'Everyone'}{i.repeat && <> &middot; <i className="ri-repeat-line" aria-hidden="true" /> {describeRepeat(i.repeat)}</>}</small>}
                   </button>
                   {tab === 'tasks' && <AvatarStack people={people} ids={i.assignees} size={30} max={3} />}
                 </div>

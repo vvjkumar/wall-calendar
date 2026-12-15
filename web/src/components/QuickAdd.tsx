@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Dialog } from './Dialog';
 import { AssigneePicker } from './People';
 import { useData } from '../data';
-import type { Item, Tag } from '../lib/types';
+import { RepeatPicker } from './RepeatPicker';
+import type { Item, Repeat, Tag } from '../lib/types';
 
 const TAGS: [Tag, string][] = [['today', 'Today'], ['week', 'This week'], ['backlog', 'Backlog']];
 
@@ -14,12 +15,13 @@ export function QuickAdd({ open, onClose, kind: forced }: AddProps) {
   const [kind, setKind] = useState<'task' | 'grocery'>(forced ?? 'task');
   const [tag, setTag] = useState<Tag>('today');
   const [who, setWho] = useState<string[]>([]);
+  const [repeat, setRepeat] = useState<Repeat | null>(null);
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (open) { setText(''); setWho([]); setKind(forced ?? 'task'); setTimeout(() => input.current?.focus(), 60); } }, [open, forced]);
+  useEffect(() => { if (open) { setText(''); setWho([]); setRepeat(null); setKind(forced ?? 'task'); setTimeout(() => input.current?.focus(), 60); } }, [open, forced]);
   const submit = () => {
     const v = text.trim(); if (!v) { input.current?.focus(); return; }
-    if (kind === 'task') addTask(v, tag, who); else addGrocery(v);
+    if (kind === 'task') addTask(v, tag, who, repeat); else addGrocery(v);
     onClose();
   };
   return (
@@ -41,7 +43,7 @@ export function QuickAdd({ open, onClose, kind: forced }: AddProps) {
           {TAGS.map(([k, l]) => <button key={k} className="chip" type="button" aria-pressed={tag === k} onClick={() => setTag(k)}>{l}</button>)}
         </div>
       )}
-      {kind === 'task' && <><p className="wl-label">Who is it for?</p><AssigneePicker people={people} value={who} onChange={setWho} /></>}
+      {kind === 'task' && <><p className="wl-label">Who is it for?</p><AssigneePicker people={people} value={who} onChange={setWho} /><p className="wl-label">Repeat</p><RepeatPicker value={repeat} onChange={setRepeat} /></>}
     </Dialog>
   );
 }
@@ -49,11 +51,11 @@ export function QuickAdd({ open, onClose, kind: forced }: AddProps) {
 /** Change an existing task or grocery: wording, list, people, or delete it. */
 export function EditItem({ item, kind, onClose }: { item: Item | null; kind: 'task' | 'grocery'; onClose: () => void }) {
   const { people, updateTask, updateGrocery, deleteTask, deleteGrocery } = useData();
-  const [title, setTitle] = useState(''), [tag, setTag] = useState<Tag>('today'), [who, setWho] = useState<string[]>([]);
-  useEffect(() => { if (item) { setTitle(item.title); setTag(item.tag); setWho(item.assignees); } }, [item?.id]);
+  const [title, setTitle] = useState(''), [tag, setTag] = useState<Tag>('today'), [who, setWho] = useState<string[]>([]), [repeat, setRepeat] = useState<Repeat | null>(null);
+  useEffect(() => { if (item) { setTitle(item.title); setTag(item.tag); setWho(item.assignees); setRepeat(item.repeat ?? null); } }, [item?.id]);
   if (!item) return null;
   const save = () => {
-    const p = { title: title.trim() || item.title, ...(kind === 'task' ? { tag, assignees: who } : {}) };
+    const p = { title: title.trim() || item.title, ...(kind === 'task' ? { tag, assignees: who, ...(JSON.stringify(repeat) !== JSON.stringify(item.repeat ?? null) ? { repeat } : {}) } : {}) };
     (kind === 'task' ? updateTask : updateGrocery)(item.id, p); onClose();
   };
   return (
@@ -61,7 +63,7 @@ export function EditItem({ item, kind, onClose }: { item: Item | null; kind: 'ta
       foot={<><button className="btn ghost danger-text" type="button" onClick={() => { (kind === 'task' ? deleteTask : deleteGrocery)(item.id); onClose(); }}><i className="ri-delete-bin-line" aria-hidden="true" />Delete</button><span className="grow" /><button className="btn ghost" type="button" onClick={onClose}>Cancel</button><button className="btn primary" type="button" onClick={save}>Save</button></>}>
       <label className="field"><span className="label">{kind === 'task' ? 'Task' : 'Item'}</span><input className="input" value={title} onChange={e => setTitle(e.target.value)} /></label>
       {kind === 'task' && <div className="wl-who" role="group" aria-label="List">{TAGS.map(([k, l]) => <button key={k} className="chip" type="button" aria-pressed={tag === k} onClick={() => setTag(k)}>{l}</button>)}</div>}
-      {kind === 'task' && <><p className="wl-label">Who is it for?</p><AssigneePicker people={people} value={who} onChange={setWho} /></>}
+      {kind === 'task' && <><p className="wl-label">Who is it for?</p><AssigneePicker people={people} value={who} onChange={setWho} /><p className="wl-label">Repeat</p><RepeatPicker value={repeat} onChange={setRepeat} /></>}
     </Dialog>
   );
 }

@@ -1,16 +1,17 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { api } from './lib/api';
 import { useAppState } from './hooks';
-import type { AppState, Item, Me, Person, Settings, Tag } from './lib/types';
+import { dateKey } from './lib/dates';
+import type { AppState, Item, Me, Person, Repeat, Settings, Tag } from './lib/types';
 import { Toasts, type ToastMsg } from './components/Dialog';
 
-export interface ItemPatch { done?: boolean; tag?: Tag; title?: string; assignees?: string[] }
+export interface ItemPatch { done?: boolean; tag?: Tag; title?: string; assignees?: string[]; repeat?: Repeat | null }
 export interface PersonInput { name: string; role: 'adult' | 'child'; avatar?: string | null; email?: string }
 
 interface Data {
   state: AppState; me: Me; offline: boolean; people: Person[]; person: (id: string) => Person | undefined;
   reload: () => Promise<void>; toast: (title: string, desc?: string, icon?: string) => void;
-  addTask: (title: string, tag: Tag, assignees: string[]) => Promise<void>;
+  addTask: (title: string, tag: Tag, assignees: string[], repeat?: Repeat | null) => Promise<void>;
   updateTask: (id: string, p: ItemPatch) => void; deleteTask: (id: string) => void;
   addGrocery: (name: string, assignees?: string[]) => Promise<void>;
   updateGrocery: (id: string, p: ItemPatch) => void; deleteGrocery: (id: string) => void; clearGroceries: () => void;
@@ -42,7 +43,7 @@ export function DataProvider({ me, children }: { me: Me; children: ReactNode }) 
     };
     const upd = (path: 'tasks' | 'groceries', key: 'tasks' | 'groceries', id: string, p: ItemPatch) => {
       patch(s => ({ ...s, [key]: s[key].map(i => (i.id === id ? apply(i, p) : i)) }));
-      api.patch(`/api/${path}/${id}`, p).catch(fail('save that change'));
+      api.patch(`/api/${path}/${id}`, p.repeat !== undefined ? { ...p, today: dateKey(new Date()) } : p).catch(fail('save that change')).then(() => { if (p.repeat !== undefined) reload(); });
     };
     const del = (path: 'tasks' | 'groceries', key: 'tasks' | 'groceries', id: string) => {
       patch(s => ({ ...s, [key]: s[key].filter(i => i.id !== id) }));
@@ -50,7 +51,7 @@ export function DataProvider({ me, children }: { me: Me; children: ReactNode }) 
     };
     return {
       state, me, offline, people: state.people, person: id => state.people.find(p => p.id === id), reload, toast,
-      addTask: (title, tag, assignees) => add('tasks', { title, tag, assignees }, 'Task added', title, 'ri-checkbox-circle-line'),
+      addTask: (title, tag, assignees, repeat) => add('tasks', { title, tag, assignees, repeat: repeat ?? undefined, today: dateKey(new Date()) }, repeat ? 'Repeating task added' : 'Task added', title, repeat ? 'ri-repeat-line' : 'ri-checkbox-circle-line'),
       updateTask: (id, p) => upd('tasks', 'tasks', id, p), deleteTask: id => del('tasks', 'tasks', id),
       addGrocery: (name, assignees = []) => add('groceries', { name, assignees }, 'Added to groceries', name, 'ri-shopping-basket-2-line'),
       updateGrocery: (id, p) => upd('groceries', 'groceries', id, p), deleteGrocery: id => del('groceries', 'groceries', id),

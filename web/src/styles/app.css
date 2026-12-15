@@ -347,3 +347,12 @@ button, a, label, input, .chip, .check { touch-action: manipulation; }
 .ph .btn.block { width: 100%; justify-content: center; min-height: 52px; }
 .ph .input { font-size: 16px; }
 @media (max-width: 760px) { .page-body { overflow-x: hidden; } .page-body, .page-body > *, .su-grid > * { min-width: 0; max-width: 100%; } .wl-line { flex-wrap: wrap; } .wl-line .grow { min-width: 0; flex: 1 1 150px; } .wl-line .grow b { overflow-wrap: anywhere; } .page-top { padding: calc(12px + env(safe-area-inset-top)) 16px 8px; } .page-body { padding: 8px 16px 28px; } .su-pair { grid-template-columns: 1fr; } .su-grid { display: flex; flex-direction: column; } }
+
+/* ───────── Repeating tasks ───────── */
+.wl-rep { font-size: .9em; margin-left: 6px; color: var(--muted-foreground); vertical-align: -1px; }
+.rp { display: grid; gap: 10px; }
+.rp-days { display: flex; gap: 6px; }
+.rp-days button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--muted); color: var(--foreground); font: 700 15px var(--font-sans); }
+.rp-days button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.rp-dom { display: flex; align-items: center; gap: 10px; font-weight: 600; } .rp-dom .input { width: 90px; height: 44px; }
+.rp-sum { margin: 0; }

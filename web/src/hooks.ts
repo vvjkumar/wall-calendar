@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './lib/api';
 import { buildWeather, type Wx } from './lib/weather';
+import { dateKey } from './lib/dates';
 import type { AppState, CalEvent } from './lib/types';
 
 export function useInterval(fn: () => void, ms: number) {
@@ -20,7 +21,7 @@ export function useAppState() {
   const [state, setState] = useState<AppState | null>(null);
   const [offline, setOffline] = useState(false);
   const load = useCallback(async () => {
-    try { setState(await api.get<AppState>('/api/state')); setOffline(false); } catch { setOffline(true); }
+    try { setState(await api.get<AppState>(`/api/state?today=${dateKey(new Date())}`)); setOffline(false); } catch { setOffline(true); }
   }, []);
   useEffect(() => { load(); }, [load]);
   useInterval(load, 30_000);

@@ -48,7 +48,7 @@ function TasksBody({ onEdit }: { onEdit: (i: Item) => void }) {
             {list.map(t => (
               <div key={t.id} className={`wl-task${t.done ? ' done' : ''}`}>
                 <label className="check"><input type="checkbox" checked={t.done} onChange={e => { navigator.vibrate?.(8); updateTask(t.id, { done: e.target.checked }); }} aria-label={`Done: ${t.title}`} /><span className="box" /></label>
-                <button type="button" className="wl-tt-btn" onClick={() => onEdit(t)}><span className="wl-tt">{t.title}</span></button>
+                <button type="button" className="wl-tt-btn" onClick={() => onEdit(t)}><span className="wl-tt">{t.title}{t.repeat && <i className="ri-repeat-line wl-rep" role="img" aria-label="Repeats" />}</span></button>
                 <AvatarStack people={people} ids={t.assignees} size={26} max={2} />
                 {!t.done && (
                   <button className="chip" type="button" aria-label={`Move to ${TAGS[MOVES[t.tag]]}`} onClick={() => updateTask(t.id, { tag: MOVES[t.tag] })}><i className={MOVES[t.tag] === 'today' ? 'ri-sun-line' : 'ri-calendar-2-line'} aria-hidden="true" />{TAGS[MOVES[t.tag]]}</button>
