@@ -241,7 +241,7 @@ button, a, label, input, .chip, .check { touch-action: manipulation; }
 .page-top .btn { min-height: 44px; }
 .page-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 24px 28px; display: flex; flex-direction: column; gap: 14px; }
 .lp-filters, .lp-secs { display: flex; gap: 8px; flex-wrap: wrap; flex: none; }
-.lp-filters .chip, .lp-secs .chip { height: 48px; padding: 0 16px 0 10px; font-size: 14px; }
+.lp-filters .chip, .lp-secs .chip { height: 48px; padding: 0 16px 0 10px; font-size: 14px; flex: none; white-space: nowrap; gap: 8px; }
 .lp-secs .chip { padding-inline: 16px; }
 .lp-filters .chip[aria-pressed="true"], .lp-secs .chip[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
 .lp-filters .chip b, .lp-secs .chip b { font: 700 12px var(--font-mono); opacity: .75; }

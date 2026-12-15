@@ -33,7 +33,7 @@ export function ListsView({ tab, compact }: { tab: 'tasks' | 'groceries'; compac
         { key: 'all', title: 'Groceries', icon: 'ri-shopping-basket-2-line', items: [...groceries.filter(g => !g.done).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), ...doneRecent(groceries)] },
       ];
   const shown = compact ? sections.filter(s => s.key === (sections.some(x => x.key === sec) ? sec : sections[0].key)) : sections;
-  const count = (id: string) => tasks.filter(i => !i.done && i.assignees.includes(id)).length;
+  const count = (id: string) => tasks.filter(i => !i.done && (i.assignees.length === 0 || i.assignees.includes(id))).length; // the same tasks the chip shows when tapped
   const update = tab === 'tasks' ? updateTask : updateGrocery;
 
   return (
