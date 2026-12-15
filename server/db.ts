@@ -66,6 +66,9 @@ create table if not exists routine_people (
   primary key (routine_id, person_id)
 );
 alter table tasks add column if not exists routine_id text references routines(id) on delete set null;
+alter table tasks add column if not exists pos double precision;
+update tasks set pos = extract(epoch from created_at) where pos is null;
+alter table tasks alter column pos set default extract(epoch from now());
 alter table google_accounts add column if not exists can_write boolean not null default false;
 alter table calendars add column if not exists role text;
 create table if not exists pairings (

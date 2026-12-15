@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Avatar, AvatarStack } from './People';
 import { EditItem, QuickAdd } from './QuickAdd';
-import { sameWeek } from './Lists';
+import { sameWeek, Grip, SortBar } from './Lists';
+import { useReorder, byPos } from '../lib/reorder';
+import { sortGroceries, useGrocerySort } from '../lib/gsort';
 import { useData } from '../data';
 import { go } from '../lib/router';
 import { describeRepeat } from '../lib/repeat';
@@ -17,7 +19,9 @@ export function ListsView({ tab, compact }: { tab: 'tasks' | 'groceries'; compac
   const [edit, setEdit] = useState<Item | null>(null);
 
   const mine = (i: Item) => tab === 'groceries' || !who || i.assignees.length === 0 || i.assignees.includes(who);
-  const byDate = (a: Item, b: Item) => a.createdAt.localeCompare(b.createdAt);
+  const byDate = byPos;
+  const { dragId, drop, start, nudge } = useReorder();
+  const [gsort, setGsort] = useGrocerySort();
   const doneRecent = (list: Item[]) => list.filter(i => i.done && sameWeek(i.doneAt) && mine(i)).sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''));
   const tasks = state.tasks, groceries = state.groceries;
 
@@ -30,7 +34,7 @@ export function ListsView({ tab, compact }: { tab: 'tasks' | 'groceries'; compac
       ]
     : [
         /* One plain list for the household: what is left, then what was just ticked, struck through */
-        { key: 'all', title: 'Groceries', icon: 'ri-shopping-basket-2-line', items: [...groceries.filter(g => !g.done).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), ...doneRecent(groceries)] },
+        { key: 'all', title: 'Groceries', icon: 'ri-shopping-basket-2-line', items: [...sortGroceries(groceries.filter(g => !g.done), gsort), ...doneRecent(groceries)] },
       ];
   const shown = compact ? sections.filter(s => s.key === (sections.some(x => x.key === sec) ? sec : sections[0].key)) : sections;
   const count = (id: string) => tasks.filter(i => !i.done && (i.assignees.length === 0 || i.assignees.includes(id))).length; // the same tasks the chip shows when tapped
@@ -47,6 +51,8 @@ export function ListsView({ tab, compact }: { tab: 'tasks' | 'groceries'; compac
         ))}
       </div>}
 
+      {tab === 'groceries' && <SortBar sort={gsort} onChange={setGsort} />}
+
       {compact && tab === 'tasks' && (
         <div className="lp-secs" role="group" aria-label="Section">
           {sections.map(s => <button key={s.key} type="button" className="chip" aria-pressed={shown[0].key === s.key} onClick={() => setSec(s.key)}>{s.title} <b>{s.items.length}</b></button>)}
@@ -55,11 +61,12 @@ export function ListsView({ tab, compact }: { tab: 'tasks' | 'groceries'; compac
 
       <div className={`lp-cols${compact ? ' one' : ''}`} style={{ gridTemplateColumns: compact ? undefined : `repeat(${sections.length}, minmax(0, 1fr))` }}>
         {shown.map(s => (
-          <section key={s.key} className={`lp-col${s.done ? ' is-done' : ''}`} aria-label={s.title}>
+          <section key={s.key} className={`lp-col${s.done ? ' is-done' : ''}${dragId && tab === 'tasks' && drop?.tag === s.key && drop.before === null ? ' drop-end' : ''}`} aria-label={s.title} {...(tab === 'tasks' && !s.done ? { 'data-group': s.key } : {})}>
             {!compact && tab === 'tasks' && <div className="lp-col-h"><i className={s.icon} aria-hidden="true" /><h2 className="h3">{s.title}</h2><span className="badge">{s.items.length}</span></div>}
             <div className="lp-rows">
               {s.items.map(i => (
-                <div key={i.id} className={`wl-task lp-row${i.done ? ' done' : ''}`}>
+                <div key={i.id} className={`wl-task lp-row${i.done ? ' done' : ''}${dragId && drop?.before === i.id ? ' drop-before' : ''}`} {...(tab === 'tasks' && !i.done ? { 'data-task': i.id } : {})}>
+                  {tab === 'tasks' && !i.done && <Grip task={i} start={start} nudge={nudge} />}
                   <label className="check"><input type="checkbox" checked={i.done} onChange={e => { navigator.vibrate?.(8); update(i.id, { done: e.target.checked }); }} aria-label={`${i.done ? 'Not done' : 'Done'}: ${i.title}`} /><span className="box" /></label>
                   <button type="button" className="wl-tt-btn" onClick={() => setEdit(i)}>
                     <span className="wl-tt">{i.title}</span>

@@ -46,7 +46,7 @@ export function QuickAdd({ open, onClose, kind: forced, initial, date }: AddProp
     onClose();
   };
   return (
-    <Dialog open={open} title="Quick add" sub={kind === 'event' ? 'Goes straight into Google Calendar.' : 'Goes straight onto the wall.'} onClose={onClose}
+    <Dialog open={open} title="Quick add" sub={kind === 'event' ? 'Saved to Google Calendar.' : 'Goes straight onto the wall.'} onClose={onClose}
       foot={<><button className="btn ghost" type="button" onClick={onClose}>Cancel</button><button className="btn primary" type="button" onClick={submit} disabled={kind === 'event' && !cal}>Add</button></>}>
       {!forced && (
         <div className="wl-kind" role="group" aria-label="What to add">
@@ -75,10 +75,8 @@ export function QuickAdd({ open, onClose, kind: forced, initial, date }: AddProp
             </div>
           ) : (
             <>
-              <div className="ev-row">
-                <label className="field"><span className="label">Day</span><input className="input" type="date" value={day} onChange={e => setDay(e.target.value)} /></label>
-                <label className="ev-all"><span className="switch"><input type="checkbox" checked={allDay} onChange={e => setAllDay(e.target.checked)} /><span className="track" /></span>All day</label>
-              </div>
+              <div className="ev-row"><label className="field"><span className="label">Day</span><input className="input" type="date" value={day} onChange={e => setDay(e.target.value)} /></label></div>
+              <label className="ev-all">All day<span className="switch"><input type="checkbox" checked={allDay} onChange={e => setAllDay(e.target.checked)} /><span className="track" /></span></label>
               {!allDay && (
                 <div className="ev-row">
                   <label className="field"><span className="label">Starts</span><input className="input" type="time" value={start} onChange={e => { setStart(e.target.value); if (end <= e.target.value) { const [h, m] = e.target.value.split(':').map(Number); setEnd(`${pad2(Math.min(23, h + 1))}:${pad2(m)}`); } }} /></label>
@@ -92,7 +90,7 @@ export function QuickAdd({ open, onClose, kind: forced, initial, date }: AddProp
                   </select>
                 </label>
               )}
-              {writable.length === 1 && <p className="small muted">Goes on {writable[0].name} in Google Calendar.</p>}
+              {writable.length === 1 && <p className="small muted"><i className="ri-calendar-line" aria-hidden="true" /> {writable[0].name}</p>}
             </>
           )}
         </div>

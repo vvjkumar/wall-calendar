@@ -5,7 +5,7 @@ import { dateKey } from './lib/dates';
 import type { AppState, Item, Me, Person, Repeat, Settings, Tag } from './lib/types';
 import { Toasts, type ToastMsg } from './components/Dialog';
 
-export interface ItemPatch { done?: boolean; tag?: Tag; title?: string; assignees?: string[]; repeat?: Repeat | null }
+export interface ItemPatch { done?: boolean; tag?: Tag; title?: string; assignees?: string[]; pos?: number; repeat?: Repeat | null }
 export interface NewEvent { title: string; date: string; allDay: boolean; start?: string; end?: string; calendarId: string }
 export interface PersonInput { name: string; role: 'adult' | 'child'; avatar?: string | null; email?: string }
 

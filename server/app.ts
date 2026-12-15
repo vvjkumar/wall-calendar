@@ -115,7 +115,7 @@ app.delete('/api/devices/:id', needUser, wrap(async (req, res) => { await query(
 app.use('/api', needAuth);
 
 /* ───────── State ───────── */
-const mapItem = (r: any) => ({ id: r.id, title: r.title ?? r.name, tag: r.tag ?? 'today', done: r.done, doneAt: r.done_at, createdAt: r.created_at, assignees: r.assignees || [], ...(r.freq ? { repeat: { freq: r.freq, days: r.rdays || [] } } : {}) });
+const mapItem = (r: any) => ({ id: r.id, title: r.title ?? r.name, tag: r.tag ?? 'today', done: r.done, doneAt: r.done_at, createdAt: r.created_at, pos: r.pos ?? 0, assignees: r.assignees || [], ...(r.freq ? { repeat: { freq: r.freq, days: r.rdays || [] } } : {}) });
 
 /* ───────── Repeating tasks: a routine makes a fresh task each time it falls due ───────── */
 type Rule = { freq: 'daily' | 'weekly' | 'monthly'; days: number[] };
@@ -163,7 +163,7 @@ async function loadState(today?: string) {
     query('select id, name, role, tone, avatar, email from people order by sort, created_at'),
     query(`select t.*, rt.freq, rt.days as rdays, coalesce(array_agg(tp.person_id) filter (where tp.person_id is not null), '{}') as assignees
            from tasks t left join task_people tp on tp.task_id = t.id left join routines rt on rt.id = t.routine_id
-           where not t.done or t.done_at > now() - interval '21 days' group by t.id, rt.id order by t.created_at`),
+           where not t.done or t.done_at > now() - interval '21 days' group by t.id, rt.id order by t.pos, t.created_at`),
     query(`select g.*, coalesce(array_agg(gp.person_id) filter (where gp.person_id is not null), '{}') as assignees
            from groceries g left join grocery_people gp on gp.grocery_id = g.id
            where not g.done or g.done_at > now() - interval '21 days' group by g.id order by g.created_at`),
@@ -223,6 +223,7 @@ function listRoutes(path: string, table: 'tasks' | 'groceries', link: string, fk
     const b = req.body, id = req.params.id;
     if (typeof b.done === 'boolean') await query(`update ${table} set done = $2, done_at = $3 where id = $1`, [id, b.done, b.done ? new Date() : null]);
     if (table === 'tasks' && TAGS.includes(b.tag)) await query('update tasks set tag = $2 where id = $1', [id, b.tag]);
+    if (table === 'tasks' && typeof b.pos === 'number' && Number.isFinite(b.pos)) await query('update tasks set pos = $2 where id = $1', [id, b.pos]);
     if (b[textCol] !== undefined && text(b[textCol])) await query(`update ${table} set ${textCol} = $2 where id = $1`, [id, text(b[textCol])]);
     await setPeople(id, b.assignees);
     if (table === 'tasks') {

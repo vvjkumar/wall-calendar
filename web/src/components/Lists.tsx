@@ -3,6 +3,8 @@ import { AvatarStack } from './People';
 import { EditItem } from './QuickAdd';
 import { useData } from '../data';
 import { go } from '../lib/router';
+import { useReorder, byPos } from '../lib/reorder';
+import { GSORTS, sortGroceries, useGrocerySort, type GSort } from '../lib/gsort';
 import type { Item, Tag } from '../lib/types';
 
 const TAGS: Record<Tag, string> = { today: 'Today', week: 'This week', backlog: 'Backlog' };
@@ -36,17 +38,19 @@ function TasksBody({ onEdit }: { onEdit: (i: Item) => void }) {
   const { state, people, updateTask } = useData();
   const { tasks } = state;
   const open = (t: Tag) => tasks.filter(x => x.tag === t && !x.done).length;
-  const rows = (t: Tag) => tasks.filter(x => x.tag === t && (!x.done || sameWeek(x.doneAt))).sort((a, b) => Number(a.done) - Number(b.done) || a.createdAt.localeCompare(b.createdAt));
+  const { dragId, drop, start, nudge } = useReorder();
+  const rows = (t: Tag) => tasks.filter(x => x.tag === t && (!x.done || sameWeek(x.doneAt))).sort((a, b) => Number(a.done) - Number(b.done) || byPos(a, b));
   return (
     <div className="wl-scroll wl-groups">
       {ORDER.map(tag => {
         const list = rows(tag);
         if (!list.length && tag !== 'today') return null;
         return (
-          <div className="wl-grp" key={tag}>
+          <div className={`wl-grp${dragId && drop?.tag === tag && drop.before === null ? ' drop-end' : ''}`} key={tag} data-group={tag}>
             <div className="wl-gh"><b>{TAGS[tag]}</b><span>{open(tag)}</span></div>
             {list.map(t => (
-              <div key={t.id} className={`wl-task${t.done ? ' done' : ''}`}>
+              <div key={t.id} className={`wl-task${t.done ? ' done' : ''}${dragId && drop?.before === t.id ? ' drop-before' : ''}`} {...(t.done ? {} : { 'data-task': t.id })}>
+                {!t.done && <Grip task={t} start={start} nudge={nudge} />}
                 <label className="check"><input type="checkbox" checked={t.done} onChange={e => { navigator.vibrate?.(8); updateTask(t.id, { done: e.target.checked }); }} aria-label={`Done: ${t.title}`} /><span className="box" /></label>
                 <button type="button" className="wl-tt-btn" onClick={() => onEdit(t)}><span className="wl-tt">{t.title}{t.repeat && <i className="ri-repeat-line wl-rep" role="img" aria-label="Repeats" />}</span></button>
                 <AvatarStack people={people} ids={t.assignees} size={26} max={2} />
@@ -55,7 +59,7 @@ function TasksBody({ onEdit }: { onEdit: (i: Item) => void }) {
                 )}
               </div>
             ))}
-            {!list.length && <div className="wl-none">Nothing for today.</div>}
+            {!list.length && <div className="wl-none">{tag === 'today' ? 'Nothing for today.' : 'Nothing here.'}</div>}
           </div>
         );
       })}
@@ -67,13 +71,16 @@ function GroceriesBody({ onEdit }: { onEdit: (i: Item) => void }) {
   const { state, updateGrocery, addGrocery, clearGroceries } = useData();
   const [draft, setDraft] = useState('');
   const { groceries } = state;
-  const groc = groceries.filter(g => !g.done || sameWeek(g.doneAt)).sort((a, b) => Number(a.done) - Number(b.done) || b.createdAt.localeCompare(a.createdAt));
+  const [sort, setSort] = useGrocerySort();
+  const shown = groceries.filter(g => !g.done || sameWeek(g.doneAt));
+  const groc = [...sortGroceries(shown.filter(g => !g.done), sort), ...sortGroceries(shown.filter(g => g.done), sort)];
   return (
     <div className="wl-panel">
       <form className="wl-add" onSubmit={e => { e.preventDefault(); if (draft.trim()) { addGrocery(draft.trim()); setDraft(''); } }}>
         <input className="input" value={draft} onChange={e => setDraft(e.target.value)} placeholder="Add an item and press Enter" aria-label="Add a grocery item" />
         <button className="btn secondary icon" type="submit" aria-label="Add item"><i className="ri-add-line" aria-hidden="true" /></button>
       </form>
+      <SortBar sort={sort} onChange={setSort} />
       <div className="wl-scroll">
         {groc.map(g => (
           <div key={g.id} className={`wl-g${g.done ? ' done' : ''}`}>
@@ -93,4 +100,19 @@ export function sameWeek(iso: string | null) {
   if (!iso) return false;
   const d = new Date(), start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
   return new Date(iso) >= start;
+}
+
+/** The grip a task is dragged by (or moved with the arrow keys). */
+export function Grip({ task, start, nudge }: { task: Item; start: ReturnType<typeof useReorder>['start']; nudge: ReturnType<typeof useReorder>['nudge'] }) {
+  return <button type="button" className="grip" aria-label={`Reorder: ${task.title}. Drag, or use the up and down arrow keys.`} onPointerDown={e => start(e, task)} onKeyDown={e => nudge(e, task)}><i className="ri-draggable" aria-hidden="true" /></button>;
+}
+
+/** Newest, oldest or A to Z. */
+export function SortBar({ sort, onChange }: { sort: GSort; onChange: (s: GSort) => void }) {
+  return (
+    <div className="g-sort" role="group" aria-label="Sort the list">
+      <span>Sort</span>
+      {GSORTS.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={sort === k} onClick={() => onChange(k)}>{l}</button>)}
+    </div>
+  );
 }
