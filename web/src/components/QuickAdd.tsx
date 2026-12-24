@@ -16,7 +16,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 export function QuickAdd({ open, onClose, kind: forced, initial, date }: AddProps) {
   const { people, addTask, addGrocery, addEvent, state, me } = useData();
   const [kind, setKind] = useState<Kind>(forced ?? initial ?? 'task');
-  const [day, setDay] = useState(dateKey(new Date())), [allDay, setAllDay] = useState(false), [start, setStart] = useState('09:00'), [end, setEnd] = useState('10:00'), [cal, setCal] = useState('');
+  const [day, setDay] = useState(dateKey(new Date())), [lastDay, setLastDay] = useState(day), [allDay, setAllDay] = useState(false), [start, setStart] = useState('09:00'), [end, setEnd] = useState('10:00'), [cal, setCal] = useState('');
   const writable = useMemo(() => state.calendars.filter(c => c.enabled && c.canAdd), [state.calendars]);
   const [tag, setTag] = useState<Tag>('today');
   const [who, setWho] = useState<string[]>([]);
@@ -24,7 +24,7 @@ export function QuickAdd({ open, onClose, kind: forced, initial, date }: AddProp
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { if (open) {
-      setText(''); setWho([]); setRepeat(null); setKind(forced ?? initial ?? 'task'); setDay(dateKey(date ?? new Date())); setAllDay(false);
+      setText(''); setWho([]); setRepeat(null); setKind(forced ?? initial ?? 'task'); setDay(dateKey(date ?? new Date())); setLastDay(dateKey(date ?? new Date())); setAllDay(false);
       const n = new Date(), h = Math.min(22, n.getHours() + 1); setStart(`${pad2(h)}:00`); setEnd(`${pad2(h + 1)}:00`);
       setTimeout(() => input.current?.focus(), 60);
     }
@@ -35,12 +35,17 @@ export function QuickAdd({ open, onClose, kind: forced, initial, date }: AddProp
     setCal(writable.find(c => c.id === saved)?.id ?? writable[0]?.id ?? '');
   }, [writable, cal]);
   const pick = (k: Kind) => { if (k !== kind) { setKind(k); setRepeat(null); } }; // tasks and events count from different dates
+  const backwards = !!day && !!lastDay && lastDay < day;
+  const moveTo = (v: string) => { // moving the first day keeps the event as long as it was
+    const by = Date.parse(v) - Date.parse(day), to = new Date(Date.parse(lastDay) + by);
+    setDay(v); if (v) setLastDay(isNaN(+to) || backwards ? v : to.toISOString().slice(0, 10));
+  };
   const submit = async () => {
     const v = text.trim(); if (!v) { input.current?.focus(); return; }
     if (kind === 'event') {
-      if (!cal) return;
+      if (!cal || !day || backwards) return;
       try { localStorage.setItem('hb-cal', cal); } catch { /* private mode */ }
-      if (await addEvent({ title: v, date: day, allDay, start: allDay ? undefined : start, end: allDay ? undefined : end, calendarId: cal, repeat: repeat ?? undefined })) onClose();
+      if (await addEvent({ title: v, date: day, endDate: lastDay || day, allDay, start: allDay ? undefined : start, end: allDay ? undefined : end, calendarId: cal, repeat: repeat ?? undefined })) onClose();
       return;
     }
     if (kind === 'task') addTask(v, tag, who, repeat); else addGrocery(v);
@@ -48,7 +53,7 @@ export function QuickAdd({ open, onClose, kind: forced, initial, date }: AddProp
   };
   return (
     <Dialog open={open} title="Quick add" sub={kind === 'event' ? 'Saved to Google Calendar.' : 'Goes straight onto the wall.'} onClose={onClose}
-      foot={<><button className="btn ghost" type="button" onClick={onClose}>Cancel</button><button className="btn primary" type="button" onClick={submit} disabled={kind === 'event' && !cal}>Add</button></>}>
+      foot={<><button className="btn ghost" type="button" onClick={onClose}>Cancel</button><button className="btn primary" type="button" onClick={submit} disabled={kind === 'event' && (!cal || !day || backwards)}>Add</button></>}>
       {!forced && (
         <div className="wl-kind" role="group" aria-label="What to add">
           <button className="chip" type="button" aria-pressed={kind === 'task'} onClick={() => pick('task')}><i className="ri-checkbox-circle-line" aria-hidden="true" />Task</button>
@@ -76,11 +81,15 @@ export function QuickAdd({ open, onClose, kind: forced, initial, date }: AddProp
             </div>
           ) : (
             <>
-              <div className="ev-row"><label className="field"><span className="label">Day</span><input className="input" type="date" value={day} onChange={e => setDay(e.target.value)} /></label></div>
+              <div className="ev-row">
+                <label className="field"><span className="label">First day</span><input className="input" type="date" value={day} onChange={e => moveTo(e.target.value)} /></label>
+                <label className="field"><span className="label">Last day</span><input className="input" type="date" min={day} value={lastDay} aria-invalid={backwards || undefined} onChange={e => setLastDay(e.target.value)} /></label>
+              </div>
+              {backwards && <p className="small danger-text" role="alert">The last day is before the first.</p>}
               <label className="ev-all">All day<span className="switch"><input type="checkbox" checked={allDay} onChange={e => setAllDay(e.target.checked)} /><span className="track" /></span></label>
               {!allDay && (
                 <div className="ev-row">
-                  <label className="field"><span className="label">Starts</span><input className="input" type="time" value={start} onChange={e => { setStart(e.target.value); if (end <= e.target.value) { const [h, m] = e.target.value.split(':').map(Number); setEnd(`${pad2(Math.min(23, h + 1))}:${pad2(m)}`); } }} /></label>
+                  <label className="field"><span className="label">Starts</span><input className="input" type="time" value={start} onChange={e => { setStart(e.target.value); if (lastDay <= day && end <= e.target.value) { const [h, m] = e.target.value.split(':').map(Number); setEnd(`${pad2(Math.min(23, h + 1))}:${pad2(m)}`); } }} /></label>
                   <label className="field"><span className="label">Ends</span><input className="input" type="time" value={end} onChange={e => setEnd(e.target.value)} /></label>
                 </div>
               )}

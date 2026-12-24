@@ -256,10 +256,12 @@ app.post('/api/events', wrap(async (req, res) => {
   const b = req.body || {}, title = text(b.title, 300), date = String(b.date || '');
   if (!title) return void res.status(400).json({ error: 'Give the event a name.' });
   if (!isDay(date)) return void res.status(400).json({ error: 'Choose a date.' });
+  const endDate = b.endDate ? String(b.endDate) : date;
+  if (!isDay(endDate) || endDate < date) return void res.status(400).json({ error: 'The last day is before the first.' });
   const rule = ruleFrom(b.repeat, date);
   let tz = 'UTC'; try { tz = new Intl.DateTimeFormat('en-US', { timeZone: String(b.timeZone) }).resolvedOptions().timeZone; } catch { /* keep UTC */ }
   try {
-    res.json(await google.createEvent(String(b.calendarId || ''), { title, date, allDay: !!b.allDay, start: text(b.start, 5), end: text(b.end, 5), tz, location: text(b.location, 300) || undefined, repeat: rule ? repeatFrom(rule, date) : undefined }));
+    res.json(await google.createEvent(String(b.calendarId || ''), { title, date, endDate, allDay: !!b.allDay, start: text(b.start, 5), end: text(b.end, 5), tz, location: text(b.location, 300) || undefined, repeat: rule ? repeatFrom(rule, date) : undefined }));
   } catch (e: any) { res.status(e.status || 502).json({ error: e.message || 'Google would not add that.' }); }
 }));
 app.get('/api/events', wrap(async (req, res) => {

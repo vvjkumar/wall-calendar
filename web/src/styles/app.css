@@ -363,7 +363,9 @@ button, a, label, input, .chip, .check { touch-action: manipulation; }
 .ev-form { display: grid; gap: 14px; margin-top: 14px; }
 .ev-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; } .ev-row .field { min-width: 0; margin: 0; } .ev-row .field:only-child { grid-column: 1 / -1; }
 .ev-all { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600; min-height: 48px; padding: 0 4px 0 2px; }
-.ev-form select.input, .ev-form input[type="date"], .ev-form input[type="time"] { height: 48px; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; text-align: left; padding-inline: 14px; display: block; } .ev-form input::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
+.ev-form select.input, .ev-form input[type="date"], .ev-form input[type="time"] { height: 48px; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; text-align: left; padding: 0 14px; display: block; }
+/* iPhone draws the date or time as its own box at the top of the field: make that box as tall as the field, so the text sits in the middle. */
+.ev-form input:is([type="date"], [type="time"]) { display: flex; align-items: center; } .ev-form input::-webkit-date-and-time-value { text-align: left; margin: 0; min-height: 0; line-height: 46px; }
 .ev-note { display: flex; gap: 14px; padding: 14px 16px; border-radius: var(--r-in); background: var(--muted); } .ev-note > i { font-size: 26px; color: var(--primary); } .ev-note p { margin: 4px 0 10px; }
 
 /* Toasts: always above everything, at the top where no sheet, keyboard or tab bar can hide them */

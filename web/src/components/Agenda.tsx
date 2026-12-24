@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { addDays, dateKey, fmtTime, fromKey, MONTHS } from '../lib/dates';
-import { groupByDay } from '../lib/events';
+import { addDays, dateKey, fromKey, MONTHS } from '../lib/dates';
+import { groupByDay, timeOn } from '../lib/events';
 import { icon, type DayWx } from '../lib/weather';
 import { useEvents } from '../hooks';
 import { useData } from '../data';
@@ -89,7 +89,7 @@ export function Agenda({ today, jump, onVisible, days, version, hasCalendar, onS
                 <div className="wl-ag-evs">
                   {evs.map(e => (
                     <div className="wl-ag-ev" key={e.id + k}>
-                      <small>{e.allDay ? 'All day' : fmtTime(new Date(e.start))}</small>
+                      <small>{timeOn(e, k)}</small>
                       <b>{e.title}</b>
                       {e.personId && <Avatar person={people.find(p => p.id === e.personId)} size={22} />}
                     </div>

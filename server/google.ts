@@ -116,7 +116,7 @@ export async function listEvents(from: string, to: string): Promise<CalEvent[]> 
   return out.sort((a, b) => a.start.localeCompare(b.start));
 }
 
-export interface NewEvent { title: string; date: string; allDay: boolean; start?: string; end?: string; tz: string; location?: string; repeat?: Repeat }
+export interface NewEvent { title: string; date: string; endDate: string; allDay: boolean; start?: string; end?: string; tz: string; location?: string; repeat?: Repeat }
 const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** Adds an event to one of the connected calendars. */
 export async function createEvent(calendarId: string, e: NewEvent) {
@@ -125,13 +125,13 @@ export async function createEvent(calendarId: string, e: NewEvent) {
   if (!c.can_write || !['owner', 'writer'].includes(c.role)) throw Object.assign(new Error('Homeboard can only read that calendar. Reconnect Google in Setup and allow adding events.'), { status: 403 });
   let body: Record<string, unknown>;
   if (e.allDay) {
-    const next = new Date(`${e.date}T00:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
+    const next = new Date(`${e.endDate}T00:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
     body = { summary: e.title, start: { date: e.date }, end: { date: next.toISOString().slice(0, 10) } };
   } else {
     if (!e.start || !hhmm.test(e.start)) throw Object.assign(new Error('Choose a start time.'), { status: 400 });
     let end = e.end && hhmm.test(e.end) ? e.end : '';
-    if (!end || end <= e.start) { const [h, m] = e.start.split(':').map(Number); end = h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
-    body = { summary: e.title, start: { dateTime: `${e.date}T${e.start}:00`, timeZone: e.tz }, end: { dateTime: `${e.date}T${end}:00`, timeZone: e.tz } };
+    if (!end || (e.endDate === e.date && end <= e.start)) { const [h, m] = e.start.split(':').map(Number); end = h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
+    body = { summary: e.title, start: { dateTime: `${e.date}T${e.start}:00`, timeZone: e.tz }, end: { dateTime: `${e.endDate}T${end}:00`, timeZone: e.tz } };
   }
   if (e.location) body.location = e.location;
   if (e.repeat) body.recurrence = [toRRule(e.repeat)];

@@ -6,7 +6,7 @@ import type { AppState, Item, Me, Person, Repeat, Settings, Tag } from './lib/ty
 import { Toasts, type ToastMsg } from './components/Dialog';
 
 export interface ItemPatch { done?: boolean; tag?: Tag; title?: string; assignees?: string[]; pos?: number; repeat?: Repeat | null }
-export interface NewEvent { title: string; date: string; allDay: boolean; start?: string; end?: string; calendarId: string; repeat?: Repeat }
+export interface NewEvent { title: string; date: string; endDate: string; allDay: boolean; start?: string; end?: string; calendarId: string; repeat?: Repeat }
 export interface PersonInput { name: string; role: 'adult' | 'child'; avatar?: string | null; email?: string }
 
 interface Data {
