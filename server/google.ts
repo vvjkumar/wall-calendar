@@ -1,6 +1,8 @@
 // Google sign-in (identity) and Calendar (read, and add events), over plain fetch. Several Google accounts can be connected.
 import { query, ready } from './db.js';
 import { decrypt, encrypt, uid } from './secure.js';
+import { toRRule } from '../web/src/lib/repeat.js';
+import type { Repeat } from '../web/src/lib/types.js';
 
 const PORT = Number(process.env.PORT || 3000);
 export const configured = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -114,7 +116,7 @@ export async function listEvents(from: string, to: string): Promise<CalEvent[]> 
   return out.sort((a, b) => a.start.localeCompare(b.start));
 }
 
-export interface NewEvent { title: string; date: string; allDay: boolean; start?: string; end?: string; tz: string; location?: string }
+export interface NewEvent { title: string; date: string; allDay: boolean; start?: string; end?: string; tz: string; location?: string; repeat?: Repeat }
 const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** Adds an event to one of the connected calendars. */
 export async function createEvent(calendarId: string, e: NewEvent) {
@@ -132,6 +134,7 @@ export async function createEvent(calendarId: string, e: NewEvent) {
     body = { summary: e.title, start: { dateTime: `${e.date}T${e.start}:00`, timeZone: e.tz }, end: { dateTime: `${e.date}T${end}:00`, timeZone: e.tz } };
   }
   if (e.location) body.location = e.location;
+  if (e.repeat) body.recurrence = [toRRule(e.repeat)];
   const made = await api(c.account_id, `${CAL()}/calendars/${encodeURIComponent(c.gcal_id)}/events`, body);
   return { id: made.id as string };
 }

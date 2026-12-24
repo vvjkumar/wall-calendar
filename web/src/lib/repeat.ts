@@ -1,14 +1,67 @@
+// Repeat rules. Shared: the server (server/app.ts, server/google.ts) uses the same date math as the picker, so keep this free of browser code.
 import type { Repeat } from './types';
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 
-/** "Every day", "Every Mon and Thu", "Monthly on the 15th" */
+export const FREQS: Repeat['freq'][] = ['daily', 'weekly', 'biweekly', 'monthly', 'quarterly'];
+export const onWeekdays = (f?: string) => f === 'weekly' || f === 'biweekly';
+export const onMonthDay = (f?: string) => f === 'monthly' || f === 'quarterly';
+/** Skips weeks or months, so it needs a date (`from`) to say which ones count. */
+export const skips = (f?: string) => f === 'biweekly' || f === 'quarterly';
+
+/* Days are YYYY-MM-DD keys, worked out in UTC so daylight saving never shifts one. */
+const parse = (k: string) => new Date(`${k}T00:00:00Z`), key = (d: Date) => d.toISOString().slice(0, 10);
+const daysIn = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+const week = (d: Date) => Math.floor((+d / 864e5 + 4) / 7); // weeks run Sunday to Saturday
+const month = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth();
+export const weekdayOf = (k: string) => parse(k).getUTCDay();
+export const monthDayOf = (k: string) => parse(k).getUTCDate();
+
+function fits(r: Repeat, d: Date) {
+  if (r.freq === 'daily') return true;
+  if (onWeekdays(r.freq)) return r.days.includes(d.getUTCDay()) && (r.freq === 'weekly' || !r.from || (week(d) - week(parse(r.from))) % 2 === 0);
+  return d.getUTCDate() === Math.min(r.days[0], daysIn(d)) && (r.freq === 'monthly' || !r.from || (month(d) - month(parse(r.from))) % 3 === 0);
+}
+/** The first day the rule falls on, later than `after`. */
+export function nextAfter(r: Repeat, after: string) {
+  const d = parse(after);
+  for (let i = 0; i < 400; i++) { d.setUTCDate(d.getUTCDate() + 1); if (fits(r, d)) return key(d); }
+  return key(d);
+}
+/** The dates a rule that skips weeks or months could next fall on, one for each choice of week or month. */
+export function nextChoices(r: Repeat, today: string) {
+  if (!skips(r.freq)) return [];
+  const t = parse(today);
+  return [0, 1, 2].slice(0, r.freq === 'biweekly' ? 2 : 3).map(i => {
+    const from = r.freq === 'biweekly' ? new Date(+t + i * 7 * 864e5) : new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + i, 1));
+    return nextAfter({ ...r, from: key(from) }, today);
+  }).sort();
+}
+/** An event's rule follows its own date: that weekday is always one of the days, and monthly means that day of the month. */
+export function repeatFrom(r: Repeat, date: string): Repeat {
+  return {
+    freq: r.freq,
+    days: onWeekdays(r.freq) ? [...new Set([...r.days, weekdayOf(date)])].sort((a, b) => a - b) : onMonthDay(r.freq) ? [monthDayOf(date)] : [],
+    ...(skips(r.freq) ? { from: date } : {}),
+  };
+}
+/** The same rule for Google Calendar. Days 29 to 31 fall on the last day of shorter months, as they do for tasks. */
+export function toRRule(r: Repeat) {
+  if (r.freq === 'daily') return 'RRULE:FREQ=DAILY';
+  if (onWeekdays(r.freq)) return `RRULE:FREQ=WEEKLY;${r.freq === 'biweekly' ? 'INTERVAL=2;' : ''}WKST=SU;BYDAY=${r.days.map(d => DAY[d].slice(0, 2).toUpperCase()).join(',')}`;
+  const n = r.days[0], on = n <= 28 ? `${n}` : n === 31 ? '-1' : `${Array.from({ length: n - 27 }, (_, i) => 28 + i).join(',')};BYSETPOS=-1`;
+  return `RRULE:FREQ=MONTHLY;${r.freq === 'quarterly' ? 'INTERVAL=3;' : ''}BYMONTHDAY=${on}`;
+}
+
+/** "Every day", "Every Mon and Thu", "Every other week on Mon", "Monthly on the 15th", "Every 3 months on the 15th" */
 export function describeRepeat(r?: Repeat | null) {
   if (!r) return '';
   if (r.freq === 'daily') return 'Every day';
-  if (r.freq === 'monthly') return `Monthly on the ${nth(r.days[0] ?? 1)}`;
+  if (onMonthDay(r.freq)) return `${r.freq === 'quarterly' ? 'Every 3 months' : 'Monthly'} on the ${nth(r.days[0] ?? 1)}`;
   const d = [...r.days].sort((a, b) => a - b).map(n => DAY[n]);
+  const list = d.length > 1 ? `${d.slice(0, -1).join(', ')} and ${d[d.length - 1]}` : d[0];
+  if (r.freq === 'biweekly') return `Every other week on ${list}`;
   if (d.length === 7) return 'Every day';
   if (d.length === 5 && !r.days.includes(0) && !r.days.includes(6)) return 'Every weekday';
-  return `Every ${d.length > 1 ? `${d.slice(0, -1).join(', ')} and ${d[d.length - 1]}` : d[0]}`;
+  return `Every ${list}`;
 }

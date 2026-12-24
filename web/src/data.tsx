@@ -6,7 +6,7 @@ import type { AppState, Item, Me, Person, Repeat, Settings, Tag } from './lib/ty
 import { Toasts, type ToastMsg } from './components/Dialog';
 
 export interface ItemPatch { done?: boolean; tag?: Tag; title?: string; assignees?: string[]; pos?: number; repeat?: Repeat | null }
-export interface NewEvent { title: string; date: string; allDay: boolean; start?: string; end?: string; calendarId: string }
+export interface NewEvent { title: string; date: string; allDay: boolean; start?: string; end?: string; calendarId: string; repeat?: Repeat }
 export interface PersonInput { name: string; role: 'adult' | 'child'; avatar?: string | null; email?: string }
 
 interface Data {
@@ -57,7 +57,7 @@ export function DataProvider({ me, children }: { me: Me; children: ReactNode }) 
       addEvent: async e => {
         try {
           await api.post('/api/events', { ...e, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
-          setEventsRev(n => n + 1); toast('Added to Google Calendar', e.title, 'ri-calendar-event-line'); return true;
+          setEventsRev(n => n + 1); toast(e.repeat ? 'Repeating event added to Google Calendar' : 'Added to Google Calendar', e.title, e.repeat ? 'ri-repeat-line' : 'ri-calendar-event-line'); return true;
         } catch (err) { toast('Could not add the event', (err as Error).message, 'ri-error-warning-line'); return false; }
       }, person: id => state.people.find(p => p.id === id), reload, toast,
       addTask: (title, tag, assignees, repeat) => add('tasks', { title, tag, assignees, repeat: repeat ?? undefined, today: dateKey(new Date()) }, repeat ? 'Repeating task added' : 'Task added', title, repeat ? 'ri-repeat-line' : 'ri-checkbox-circle-line'),

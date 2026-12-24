@@ -34,12 +34,13 @@ export function QuickAdd({ open, onClose, kind: forced, initial, date }: AddProp
     let saved = ''; try { saved = localStorage.getItem('hb-cal') || ''; } catch { /* private mode */ }
     setCal(writable.find(c => c.id === saved)?.id ?? writable[0]?.id ?? '');
   }, [writable, cal]);
+  const pick = (k: Kind) => { if (k !== kind) { setKind(k); setRepeat(null); } }; // tasks and events count from different dates
   const submit = async () => {
     const v = text.trim(); if (!v) { input.current?.focus(); return; }
     if (kind === 'event') {
       if (!cal) return;
       try { localStorage.setItem('hb-cal', cal); } catch { /* private mode */ }
-      if (await addEvent({ title: v, date: day, allDay, start: allDay ? undefined : start, end: allDay ? undefined : end, calendarId: cal })) onClose();
+      if (await addEvent({ title: v, date: day, allDay, start: allDay ? undefined : start, end: allDay ? undefined : end, calendarId: cal, repeat: repeat ?? undefined })) onClose();
       return;
     }
     if (kind === 'task') addTask(v, tag, who, repeat); else addGrocery(v);
@@ -50,9 +51,9 @@ export function QuickAdd({ open, onClose, kind: forced, initial, date }: AddProp
       foot={<><button className="btn ghost" type="button" onClick={onClose}>Cancel</button><button className="btn primary" type="button" onClick={submit} disabled={kind === 'event' && !cal}>Add</button></>}>
       {!forced && (
         <div className="wl-kind" role="group" aria-label="What to add">
-          <button className="chip" type="button" aria-pressed={kind === 'task'} onClick={() => setKind('task')}><i className="ri-checkbox-circle-line" aria-hidden="true" />Task</button>
-          <button className="chip" type="button" aria-pressed={kind === 'grocery'} onClick={() => setKind('grocery')}><i className="ri-shopping-basket-2-line" aria-hidden="true" />Grocery</button>
-          <button className="chip" type="button" aria-pressed={kind === 'event'} onClick={() => setKind('event')}><i className="ri-calendar-event-line" aria-hidden="true" />Event</button>
+          <button className="chip" type="button" aria-pressed={kind === 'task'} onClick={() => pick('task')}><i className="ri-checkbox-circle-line" aria-hidden="true" />Task</button>
+          <button className="chip" type="button" aria-pressed={kind === 'grocery'} onClick={() => pick('grocery')}><i className="ri-shopping-basket-2-line" aria-hidden="true" />Grocery</button>
+          <button className="chip" type="button" aria-pressed={kind === 'event'} onClick={() => pick('event')}><i className="ri-calendar-event-line" aria-hidden="true" />Event</button>
         </div>
       )}
       <form onSubmit={e => { e.preventDefault(); submit(); }}>
@@ -83,6 +84,7 @@ export function QuickAdd({ open, onClose, kind: forced, initial, date }: AddProp
                   <label className="field"><span className="label">Ends</span><input className="input" type="time" value={end} onChange={e => setEnd(e.target.value)} /></label>
                 </div>
               )}
+              <p className="wl-label">Repeat</p><RepeatPicker value={repeat} onChange={setRepeat} date={day || dateKey(new Date())} />
               {writable.length > 1 && (
                 <label className="field"><span className="label">Calendar</span>
                   <select className="input" value={cal} onChange={e => setCal(e.target.value)}>

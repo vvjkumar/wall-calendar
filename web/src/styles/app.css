@@ -292,7 +292,7 @@ button, a, label, input, .chip, .check { touch-action: manipulation; }
 @media (max-width: 760px) {
   .dialog, .dialog.wide { top: auto; bottom: 0; left: 0; translate: none; width: 100%; max-height: 92dvh; border-radius: 26px 26px 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); }
   .dialog::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--border-strong); margin: -8px auto 12px; }
-  .dialog-foot { position: sticky; bottom: 0; }
+  .dialog-foot { --pb: calc(18px + env(safe-area-inset-bottom)); position: sticky; z-index: 2; bottom: calc(-1 * var(--pb)); margin: 14px -18px calc(-1 * var(--pb)); padding: 10px 18px var(--pb); background: var(--card); }
   .dialog-foot .btn { min-height: 52px; }
 }
 
@@ -355,6 +355,8 @@ button, a, label, input, .chip, .check { touch-action: manipulation; }
 .rp-days button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--muted); color: var(--foreground); font: 700 15px var(--font-sans); }
 .rp-days button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
 .rp-dom { display: flex; align-items: center; gap: 10px; font-weight: 600; } .rp-dom .input { width: 90px; height: 44px; }
+.rp-next { display: grid; gap: 6px; font-weight: 600; }
+.rp .wl-who { margin-top: 0; } .dialog .ev-form .wl-label { margin: 4px 0 -6px; }
 .rp-sum { margin: 0; }
 
 /* ───────── Adding an event ───────── */

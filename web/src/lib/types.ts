@@ -1,6 +1,7 @@
 export type Tag = 'today' | 'week' | 'backlog';
 export interface Person { id: string; name: string; role: 'adult' | 'child'; tone: number; avatar: string | null; email: string | null }
-export interface Repeat { freq: 'daily' | 'weekly' | 'monthly'; days: number[] }
+/** `from` is any date in a week (biweekly) or month (quarterly) that counts. */
+export interface Repeat { freq: 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'quarterly'; days: number[]; from?: string }
 export interface Item { repeat?: Repeat | null; id: string; title: string; tag: Tag; done: boolean; doneAt: string | null; createdAt: string; pos?: number; assignees: string[] }
 export interface Place { name: string; lat: number; lon: number }
 export interface Settings { place: Place | null; units: 'f' | 'c' }

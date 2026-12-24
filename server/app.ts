@@ -6,6 +6,8 @@ import { query, ready, getSetting, setSetting } from './db.js';
 import { randomCode, randomToken, sign, uid, verify, type Session } from './secure.js';
 import * as google from './google.js';
 import { demoEvents, seedDemo } from './demo.js';
+import { FREQS, monthDayOf, nextAfter, onMonthDay, onWeekdays, repeatFrom, skips, weekdayOf } from '../web/src/lib/repeat.js';
+import type { Repeat } from '../web/src/lib/types.js';
 
 const DEMO = process.env.DEMO === '1';
 const COOKIE = 'hb_session', STATE = 'hb_state';
@@ -115,39 +117,36 @@ app.delete('/api/devices/:id', needUser, wrap(async (req, res) => { await query(
 app.use('/api', needAuth);
 
 /* ───────── State ───────── */
-const mapItem = (r: any) => ({ id: r.id, title: r.title ?? r.name, tag: r.tag ?? 'today', done: r.done, doneAt: r.done_at, createdAt: r.created_at, pos: r.pos ?? 0, assignees: r.assignees || [], ...(r.freq ? { repeat: { freq: r.freq, days: r.rdays || [] } } : {}) });
+const mapItem = (r: any) => ({ id: r.id, title: r.title ?? r.name, tag: r.tag ?? 'today', done: r.done, doneAt: r.done_at, createdAt: r.created_at, pos: r.pos ?? 0, assignees: r.assignees || [], ...(r.freq ? { repeat: { freq: r.freq, days: r.rdays || [], ...(r.anchor ? { from: r.anchor } : {}) } } : {}) });
 
 /* ───────── Repeating tasks: a routine makes a fresh task each time it falls due ───────── */
-type Rule = { freq: 'daily' | 'weekly' | 'monthly'; days: number[] };
 const DAYKEY = /^\d{4}-\d{2}-\d{2}$/;
-const parseDay = (k: string) => new Date(`${k}T00:00:00Z`), fmtDay = (d: Date) => d.toISOString().slice(0, 10);
-const daysIn = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-function ruleFrom(v: any, today: string): Rule | null {
-  if (!v || !['daily', 'weekly', 'monthly'].includes(v.freq)) return null;
-  const t = parseDay(today), list: number[] = (Array.isArray(v.days) ? v.days : []).map(Number).filter(Number.isInteger);
-  if (v.freq === 'weekly') { const d = [...new Set(list.filter(n => n >= 0 && n <= 6))].sort((a, b) => a - b); return { freq: 'weekly', days: d.length ? d : [t.getUTCDay()] }; }
-  if (v.freq === 'monthly') { const n = list.find(x => x >= 1 && x <= 31); return { freq: 'monthly', days: [n ?? t.getUTCDate()] }; }
-  return { freq: 'daily', days: [] };
+const isDay = (v: unknown): v is string => typeof v === 'string' && DAYKEY.test(v) && !isNaN(+new Date(`${v}T00:00:00Z`));
+function ruleFrom(v: any, today: string): Repeat | null {
+  if (!v || !FREQS.includes(v.freq)) return null;
+  const freq = v.freq as Repeat['freq'], list: number[] = (Array.isArray(v.days) ? v.days : []).map(Number).filter(Number.isInteger);
+  const from = skips(freq) ? { from: isDay(v.from) ? v.from : today } : {};
+  if (onWeekdays(freq)) { const d = [...new Set(list.filter(n => n >= 0 && n <= 6))].sort((a, b) => a - b); return { freq, days: d.length ? d : [weekdayOf(today)], ...from }; }
+  if (onMonthDay(freq)) return { freq, days: [list.find(x => x >= 1 && x <= 31) ?? monthDayOf(today)], ...from };
+  return { freq, days: [] };
 }
-const fits = (r: Rule, d: Date) => r.freq === 'daily' || (r.freq === 'weekly' ? r.days.includes(d.getUTCDay()) : d.getUTCDate() === Math.min(r.days[0], daysIn(d)));
-function nextAfter(r: Rule, after: string) { const d = parseDay(after); for (let i = 0; i < 400; i++) { d.setUTCDate(d.getUTCDate() + 1); if (fits(r, d)) return fmtDay(d); } return fmtDay(d); }
 /** Called whenever the app loads. The update claims the routine, so a wall and a phone loading together make one task, not two. */
 async function spawnRoutines(today: string) {
   for (const r of await query('select * from routines where next_due <= $1', [today])) {
-    const claimed = await query('update routines set next_due = $2 where id = $1 and next_due <= $3 returning id', [r.id, nextAfter({ freq: r.freq, days: r.days }, today), today]);
+    const claimed = await query('update routines set next_due = $2 where id = $1 and next_due <= $3 returning id', [r.id, nextAfter({ freq: r.freq, days: r.days, from: r.anchor ?? undefined }, today), today]);
     if (!claimed.length || (await query('select 1 from tasks where routine_id = $1 and not done limit 1', [r.id])).length) continue; // still waiting on the last one
     const id = uid();
     await query('insert into tasks (id, title, tag, routine_id, created_by) values ($1, $2, $3, $4, $5)', [id, r.title, r.tag, r.id, 'repeat']);
     await query('insert into task_people (task_id, person_id) select $1, person_id from routine_people where routine_id = $2', [id, r.id]);
   }
 }
-async function setRoutine(taskId: string, rule: Rule | null, today: string) {
+async function setRoutine(taskId: string, rule: Repeat | null, today: string) {
   const t = (await query('select title, routine_id from tasks where id = $1', [taskId]))[0]; if (!t) return;
   if (!rule) { if (t.routine_id) await query('delete from routines where id = $1', [t.routine_id]); return; }
   const next = nextAfter(rule, today);
-  if (t.routine_id) { await query('update routines set title = $2, freq = $3, days = $4, next_due = $5 where id = $1', [t.routine_id, t.title, rule.freq, rule.days, next]); return; }
+  if (t.routine_id) { await query('update routines set title = $2, freq = $3, days = $4, next_due = $5, anchor = $6 where id = $1', [t.routine_id, t.title, rule.freq, rule.days, next, rule.from ?? null]); return; }
   const rid = uid();
-  await query('insert into routines (id, title, freq, days, next_due) values ($1, $2, $3, $4, $5)', [rid, t.title, rule.freq, rule.days, next]);
+  await query('insert into routines (id, title, freq, days, next_due, anchor) values ($1, $2, $3, $4, $5, $6)', [rid, t.title, rule.freq, rule.days, next, rule.from ?? null]);
   await query('insert into routine_people (routine_id, person_id) select $1, person_id from task_people where task_id = $2', [rid, taskId]);
   await query('update tasks set routine_id = $2 where id = $1', [taskId, rid]);
 }
@@ -158,10 +157,10 @@ async function syncRoutine(taskId: string) {
   await query('insert into routine_people (routine_id, person_id) select $1, person_id from task_people where task_id = $2', [t.routine_id, taskId]);
 }
 async function loadState(today?: string) {
-  if (today && DAYKEY.test(today)) await spawnRoutines(today);
+  if (isDay(today)) await spawnRoutines(today);
   const [people, tasks, groceries, calendars, accounts, place, units] = await Promise.all([
     query('select id, name, role, tone, avatar, email from people order by sort, created_at'),
-    query(`select t.*, rt.freq, rt.days as rdays, coalesce(array_agg(tp.person_id) filter (where tp.person_id is not null), '{}') as assignees
+    query(`select t.*, rt.freq, rt.days as rdays, rt.anchor, coalesce(array_agg(tp.person_id) filter (where tp.person_id is not null), '{}') as assignees
            from tasks t left join task_people tp on tp.task_id = t.id left join routines rt on rt.id = t.routine_id
            where not t.done or t.done_at > now() - interval '21 days' group by t.id, rt.id order by t.pos, t.created_at`),
     query(`select g.*, coalesce(array_agg(gp.person_id) filter (where gp.person_id is not null), '{}') as assignees
@@ -216,7 +215,7 @@ function listRoutes(path: string, table: 'tasks' | 'groceries', link: string, fk
     if (table === 'tasks') await query('insert into tasks (id, title, tag, created_by) values ($1, $2, $3, $4)', [id, label, TAGS.includes(req.body.tag) ? req.body.tag : 'today', req.auth?.email ?? null]);
     else await query('insert into groceries (id, name, created_by) values ($1, $2, $3)', [id, label, req.auth?.email ?? null]);
     await setPeople(id, req.body.assignees);
-    if (table === 'tasks' && DAYKEY.test(String(req.body.today))) { const rule = ruleFrom(req.body.repeat, req.body.today); if (rule) await setRoutine(id, rule, req.body.today); }
+    if (table === 'tasks' && isDay(req.body.today)) { const rule = ruleFrom(req.body.repeat, req.body.today); if (rule) await setRoutine(id, rule, req.body.today); }
     res.json({ id });
   }));
   app.patch(`/api/${path}/:id`, wrap(async (req, res) => {
@@ -227,7 +226,7 @@ function listRoutes(path: string, table: 'tasks' | 'groceries', link: string, fk
     if (b[textCol] !== undefined && text(b[textCol])) await query(`update ${table} set ${textCol} = $2 where id = $1`, [id, text(b[textCol])]);
     await setPeople(id, b.assignees);
     if (table === 'tasks') {
-      if (b.repeat !== undefined && DAYKEY.test(String(b.today))) await setRoutine(id, ruleFrom(b.repeat, b.today), b.today);
+      if (b.repeat !== undefined && isDay(b.today)) await setRoutine(id, ruleFrom(b.repeat, b.today), b.today);
       else if (b.title !== undefined || b.assignees !== undefined) await syncRoutine(id);
     }
     res.json({ ok: true });
@@ -256,10 +255,11 @@ app.delete('/api/accounts/:id', needUser, wrap(async (req, res) => { await query
 app.post('/api/events', wrap(async (req, res) => {
   const b = req.body || {}, title = text(b.title, 300), date = String(b.date || '');
   if (!title) return void res.status(400).json({ error: 'Give the event a name.' });
-  if (!DAYKEY.test(date)) return void res.status(400).json({ error: 'Choose a date.' });
+  if (!isDay(date)) return void res.status(400).json({ error: 'Choose a date.' });
+  const rule = ruleFrom(b.repeat, date);
   let tz = 'UTC'; try { tz = new Intl.DateTimeFormat('en-US', { timeZone: String(b.timeZone) }).resolvedOptions().timeZone; } catch { /* keep UTC */ }
   try {
-    res.json(await google.createEvent(String(b.calendarId || ''), { title, date, allDay: !!b.allDay, start: text(b.start, 5), end: text(b.end, 5), tz, location: text(b.location, 300) || undefined }));
+    res.json(await google.createEvent(String(b.calendarId || ''), { title, date, allDay: !!b.allDay, start: text(b.start, 5), end: text(b.end, 5), tz, location: text(b.location, 300) || undefined, repeat: rule ? repeatFrom(rule, date) : undefined }));
   } catch (e: any) { res.status(e.status || 502).json({ error: e.message || 'Google would not add that.' }); }
 }));
 app.get('/api/events', wrap(async (req, res) => {
