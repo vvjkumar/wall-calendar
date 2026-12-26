@@ -100,7 +100,8 @@ input { -webkit-user-select: text; user-select: text; }
 .wl-ag-wx { display: flex; align-items: center; gap: 4px; font: 700 12px var(--font-sans); margin-top: 1px; white-space: nowrap; }
 .wl-ag-wx i { font-size: 16px; color: var(--primary); } .wl-ag-wx em { font-style: normal; font-weight: 500; color: var(--muted-foreground); }
 .wl-ag-evs { display: grid; gap: 4px; align-content: start; min-width: 0; }
-.wl-ag-ev { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 8px 5px 10px; border-radius: 10px; background: var(--muted); min-height: 34px; }
+.wl-ag-ev { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 8px 5px 10px; border-radius: 10px; background: var(--muted); min-height: 34px; width: 100%; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.wl-ag-ev:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .wl-ag-ev small { font: 400 12px var(--font-mono); color: var(--muted-foreground); }
 .wl-ag-ev b { font-size: 15px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .wl-ag-day.today .wl-ag-ev { background: color-mix(in oklch, var(--primary) 12%, var(--card)); }

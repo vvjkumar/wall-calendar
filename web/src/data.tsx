@@ -7,11 +7,13 @@ import { Toasts, type ToastMsg } from './components/Dialog';
 
 export interface ItemPatch { done?: boolean; tag?: Tag; title?: string; assignees?: string[]; pos?: number; repeat?: Repeat | null }
 export interface NewEvent { title: string; date: string; endDate: string; allDay: boolean; start?: string; end?: string; calendarId: string; repeat?: Repeat }
+export interface EventChange { calendarId: string; series?: string; title?: string; location?: string; when?: { date: string; endDate: string; allDay: boolean; start?: string; end?: string } }
 export interface PersonInput { name: string; role: 'adult' | 'child'; avatar?: string | null; email?: string }
 
 interface Data {
   state: AppState; me: Me; offline: boolean; people: Person[]; person: (id: string) => Person | undefined;
   eventsRev: number; addEvent: (e: NewEvent) => Promise<boolean>;
+  updateEvent: (id: string, e: EventChange) => Promise<boolean>; deleteEvent: (id: string, calendarId: string, title: string) => Promise<boolean>;
   reload: () => Promise<void>; toast: (title: string, desc?: string, icon?: string) => void;
   addTask: (title: string, tag: Tag, assignees: string[], repeat?: Repeat | null) => Promise<void>;
   updateTask: (id: string, p: ItemPatch) => void; deleteTask: (id: string) => void;
@@ -59,7 +61,20 @@ export function DataProvider({ me, children }: { me: Me; children: ReactNode }) 
           await api.post('/api/events', { ...e, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
           setEventsRev(n => n + 1); toast(e.repeat ? 'Repeating event added to Google Calendar' : 'Added to Google Calendar', e.title, e.repeat ? 'ri-repeat-line' : 'ri-calendar-event-line'); return true;
         } catch (err) { toast('Could not add the event', (err as Error).message, 'ri-error-warning-line'); return false; }
-      }, person: id => state.people.find(p => p.id === id), reload, toast,
+      },
+      updateEvent: async (id, e) => {
+        try {
+          await api.patch(`/api/events/${encodeURIComponent(id)}`, e.when ? { ...e, when: { ...e.when, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } } : e);
+          setEventsRev(n => n + 1); toast('Saved to Google Calendar', e.title, 'ri-calendar-event-line'); return true;
+        } catch (err) { toast('Could not save the event', (err as Error).message, 'ri-error-warning-line'); return false; }
+      },
+      deleteEvent: async (id, calendarId, title) => {
+        try {
+          await api.del(`/api/events/${encodeURIComponent(id)}?calendarId=${encodeURIComponent(calendarId)}`);
+          setEventsRev(n => n + 1); toast('Deleted from Google Calendar', title, 'ri-delete-bin-line'); return true;
+        } catch (err) { toast('Could not delete the event', (err as Error).message, 'ri-error-warning-line'); return false; }
+      },
+      person: id => state.people.find(p => p.id === id), reload, toast,
       addTask: (title, tag, assignees, repeat) => add('tasks', { title, tag, assignees, repeat: repeat ?? undefined, today: dateKey(new Date()) }, repeat ? 'Repeating task added' : 'Task added', title, repeat ? 'ri-repeat-line' : 'ri-checkbox-circle-line'),
       updateTask: (id, p) => upd('tasks', 'tasks', id, p), deleteTask: id => del('tasks', 'tasks', id),
       addGrocery: (name, assignees = []) => add('groceries', { name, assignees }, 'Added to groceries', name, 'ri-shopping-basket-2-line'),

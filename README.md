@@ -5,7 +5,7 @@ A household wall display and phone companion. The wall shows this week with the 
 - **Family.** Add everyone with a photo. Tasks and groceries go to one person, several, or everyone.
 - **Week and month.** Tap a day in the month and the week beside it switches to that week.
 - **Tasks and groceries.** A widget on the wall; tap the expand button for the full page: every task, who has it, and what was finished this week.
-- **Calendars.** Connect one or more Google accounts, show any of their calendars, and say whose each one is.
+- **Calendars.** Connect one or more Google accounts, show any of their calendars, and say whose each one is. Add events, or tap one to change or delete it; it is saved in Google Calendar, and changes made there show within a minute.
 - **Weather.** Now, the next 12 hours, and every day of the week (Open-Meteo, free, no key).
 - **Wall display.** Pairs with a 6-digit code (Google refuses sign-in inside an Android app, so the wall never needs a password). Android app, Chrome install, and screen-awake all supported.
 

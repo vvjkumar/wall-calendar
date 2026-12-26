@@ -12,5 +12,5 @@ export interface AppState {
   settings: Settings; google: { configured: boolean }; demo: boolean;
 }
 export interface Me { authenticated: boolean; kind: 'person' | 'display' | null; email?: string; name?: string; googleConfigured: boolean; demo: boolean }
-export interface CalEvent { id: string; calendarId: string; personId: string | null; title: string; start: string; end: string; allDay: boolean; location?: string }
+export interface CalEvent { id: string; calendarId: string; personId: string | null; title: string; start: string; end: string; allDay: boolean; location?: string; eventId?: string; seriesId?: string }
 export interface Device { id: string; name: string; created_at: string; last_seen: string | null }

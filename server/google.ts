@@ -1,4 +1,4 @@
-// Google sign-in (identity) and Calendar (read, and add events), over plain fetch. Several Google accounts can be connected.
+// Google sign-in (identity) and Calendar (read, add, change and delete events), over plain fetch. Several Google accounts can be connected.
 import { query, ready } from './db.js';
 import { decrypt, encrypt, uid } from './secure.js';
 import { toRRule } from '../web/src/lib/repeat.js';
@@ -66,8 +66,8 @@ async function accessToken(accountId: string): Promise<string> {
   }
 }
 
-async function api(accountId: string, url: string, send?: unknown) {
-  const r = await fetch(url, { method: send ? 'POST' : 'GET', headers: { Authorization: `Bearer ${await accessToken(accountId)}`, ...(send ? { 'Content-Type': 'application/json' } : {}) }, body: send ? JSON.stringify(send) : undefined });
+async function api(accountId: string, url: string, send?: unknown, method = send ? 'POST' : 'GET') {
+  const r = await fetch(url, { method, headers: { Authorization: `Bearer ${await accessToken(accountId)}`, ...(send ? { 'Content-Type': 'application/json' } : {}) }, body: send ? JSON.stringify(send) : undefined });
   if (!r.ok) {
     const e = (await r.json().catch(() => ({}))) as any;
     const reason = e?.error?.errors?.[0]?.reason || e?.error?.status || '';
@@ -76,7 +76,7 @@ async function api(accountId: string, url: string, send?: unknown) {
       : /insufficient|scope/i.test(reason + msg) ? ' Sign in again and tick the calendar permission on Google\u2019s consent screen.' : '';
     throw new Error(`Google Calendar ${r.status}: ${msg || reason}.${hint}`);
   }
-  return (await r.json()) as any;
+  return (r.status === 204 ? {} : await r.json()) as any; // a delete answers with nothing
 }
 
 /** Re-reads an account's calendar list: adds new calendars (off by default, except the main one), keeps choices for known ones. */
@@ -94,7 +94,7 @@ export async function syncCalendars(accountId: string) {
   if (seen.length) await query('delete from calendars where account_id = $1 and not (id = any($2::text[]))', [accountId, seen]);
 }
 
-export interface CalEvent { id: string; calendarId: string; personId: string | null; title: string; start: string; end: string; allDay: boolean; location?: string }
+export interface CalEvent { id: string; calendarId: string; personId: string | null; title: string; start: string; end: string; allDay: boolean; location?: string; eventId?: string; seriesId?: string }
 
 export async function listEvents(from: string, to: string): Promise<CalEvent[]> {
   const cals = await query('select id, account_id, gcal_id, person_id from calendars where enabled');
@@ -108,7 +108,7 @@ export async function listEvents(from: string, to: string): Promise<CalEvent[]> 
         out.push({
           id: `${c.id}:${e.id}`, calendarId: c.id, personId: c.person_id ?? null, title: e.summary || '(No title)',
           start: e.start.dateTime || e.start.date, end: (e.end && (e.end.dateTime || e.end.date)) || e.start.dateTime || e.start.date,
-          allDay: !!e.start.date, location: e.location,
+          allDay: !!e.start.date, location: e.location, eventId: e.id, seriesId: e.recurringEventId,
         });
       }
     } catch (e) { console.error(`calendar ${c.id}:`, (e as Error).message); } // one broken calendar never blanks the week
@@ -116,25 +116,60 @@ export async function listEvents(from: string, to: string): Promise<CalEvent[]> 
   return out.sort((a, b) => a.start.localeCompare(b.start));
 }
 
-export interface NewEvent { title: string; date: string; endDate: string; allDay: boolean; start?: string; end?: string; tz: string; location?: string; repeat?: Repeat }
+export interface When { date: string; endDate: string; allDay: boolean; start?: string; end?: string; tz: string }
+export interface NewEvent extends When { title: string; location?: string; repeat?: Repeat }
 const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
-/** Adds an event to one of the connected calendars. */
-export async function createEvent(calendarId: string, e: NewEvent) {
+const plusDays = (day: string, n: number) => { const d = new Date(`${day}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+/** Google's start and end for a form's days and times. */
+function span(e: When) {
+  if (e.allDay) return { start: { date: e.date }, end: { date: plusDays(e.endDate, 1) } };
+  if (!e.start || !hhmm.test(e.start)) throw Object.assign(new Error('Choose a start time.'), { status: 400 });
+  let end = e.end && hhmm.test(e.end) ? e.end : '';
+  if (!end || (e.endDate === e.date && end <= e.start)) { const [h, m] = e.start.split(':').map(Number); end = h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
+  return { start: { dateTime: `${e.date}T${e.start}:00`, timeZone: e.tz }, end: { dateTime: `${e.endDate}T${end}:00`, timeZone: e.tz } };
+}
+
+/** A calendar Homeboard may change, with where to send the change. */
+async function writable(calendarId: string) {
   const c = (await query('select c.gcal_id, c.account_id, c.role, a.can_write from calendars c join google_accounts a on a.id = c.account_id where c.id = $1', [calendarId]))[0];
   if (!c) throw Object.assign(new Error('That calendar is not connected.'), { status: 404 });
   if (!c.can_write || !['owner', 'writer'].includes(c.role)) throw Object.assign(new Error('Homeboard can only read that calendar. Reconnect Google in Setup and allow adding events.'), { status: 403 });
-  let body: Record<string, unknown>;
-  if (e.allDay) {
-    const next = new Date(`${e.endDate}T00:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
-    body = { summary: e.title, start: { date: e.date }, end: { date: next.toISOString().slice(0, 10) } };
-  } else {
-    if (!e.start || !hhmm.test(e.start)) throw Object.assign(new Error('Choose a start time.'), { status: 400 });
-    let end = e.end && hhmm.test(e.end) ? e.end : '';
-    if (!end || (e.endDate === e.date && end <= e.start)) { const [h, m] = e.start.split(':').map(Number); end = h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
-    body = { summary: e.title, start: { dateTime: `${e.date}T${e.start}:00`, timeZone: e.tz }, end: { dateTime: `${e.endDate}T${end}:00`, timeZone: e.tz } };
-  }
+  return { account: c.account_id as string, events: `${CAL()}/calendars/${encodeURIComponent(c.gcal_id)}/events` };
+}
+
+/** Adds an event to one of the connected calendars. */
+export async function createEvent(calendarId: string, e: NewEvent) {
+  const c = await writable(calendarId);
+  const body: Record<string, unknown> = { summary: e.title, ...span(e) };
   if (e.location) body.location = e.location;
   if (e.repeat) body.recurrence = [toRRule(e.repeat)];
-  const made = await api(c.account_id, `${CAL()}/calendars/${encodeURIComponent(c.gcal_id)}/events`, body);
+  const made = await api(c.account, c.events, body);
   return { id: made.id as string };
+}
+
+export interface EventChange { title?: string; location?: string; when?: When }
+/** Changes an event in Google Calendar; only what is given is touched. For a whole series the dates stay as they are: times and length apply to every one. */
+export async function updateEvent(calendarId: string, eventId: string, e: EventChange, series: boolean) {
+  const c = await writable(calendarId), url = `${c.events}/${encodeURIComponent(eventId)}`;
+  const body: Record<string, unknown> = {};
+  if (e.title !== undefined) body.summary = e.title;
+  if (e.location !== undefined) body.location = e.location;
+  if (e.when) {
+    let w = e.when;
+    if (series) {
+      const first = (await api(c.account, url)).start || {};
+      const date: string = first.date || new Intl.DateTimeFormat('en-CA', { timeZone: w.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(first.dateTime));
+      w = { ...w, date, endDate: plusDays(date, Math.round((Date.parse(w.endDate) - Date.parse(w.date)) / 864e5)) };
+    }
+    const s = span(w); // a patch merges, so the other kind of start and end has to be cleared
+    const clear = w.allDay ? { dateTime: null, timeZone: null } : { date: null };
+    body.start = { ...clear, ...s.start }; body.end = { ...clear, ...s.end };
+  }
+  await api(c.account, url, body, 'PATCH');
+}
+
+export async function deleteEvent(calendarId: string, eventId: string) {
+  const c = await writable(calendarId);
+  await api(c.account, `${c.events}/${encodeURIComponent(eventId)}`, undefined, 'DELETE');
 }

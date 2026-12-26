@@ -5,6 +5,8 @@ import { icon, type DayWx } from '../lib/weather';
 import { useEvents } from '../hooks';
 import { useData } from '../data';
 import { Avatar } from './People';
+import { EventDialog } from './EventDialog';
+import type { CalEvent } from '../lib/types';
 
 export interface Jump { date: Date; n: number }
 interface Props { today: Date; jump: Jump; onVisible: (d: Date) => void; days: Record<string, DayWx>; version: string; hasCalendar: boolean; onSetup: () => void }
@@ -17,6 +19,7 @@ export function Agenda({ today, jump, onVisible, days, version, hasCalendar, onS
   const [horizon, setHorizon] = useState(45);
   const [pins, setPins] = useState<string[]>([]);
   const [away, setAway] = useState(false);
+  const [open, setOpen] = useState<CalEvent | null>(null);
   const scroller = useRef<HTMLDivElement>(null), end = useRef<HTMLDivElement>(null);
   const follow = useRef(false), lock = useRef(0), last = useRef(''), raf = useRef(0), target = useRef('');
 
@@ -88,11 +91,11 @@ export function Agenda({ today, jump, onVisible, days, version, hasCalendar, onS
                 </div>
                 <div className="wl-ag-evs">
                   {evs.map(e => (
-                    <div className="wl-ag-ev" key={e.id + k}>
+                    <button className="wl-ag-ev" type="button" key={e.id + k} onClick={() => setOpen(e)}>
                       <small>{timeOn(e, k)}</small>
                       <b>{e.title}</b>
                       {e.personId && <Avatar person={people.find(p => p.id === e.personId)} size={22} />}
-                    </div>
+                    </button>
                   ))}
                   {!evs.length && <div className="wl-none">Nothing planned</div>}
                 </div>
@@ -102,6 +105,7 @@ export function Agenda({ today, jump, onVisible, days, version, hasCalendar, onS
         })}
         <div ref={end} className="wl-ag-end">{horizon >= MAX ? 'That is as far ahead as the wall looks.' : 'Loading more…'}</div>
       </div>
+      {open && <EventDialog event={open} onClose={() => setOpen(null)} />}
     </section>
   );
 }

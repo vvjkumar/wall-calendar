@@ -259,10 +259,27 @@ app.post('/api/events', wrap(async (req, res) => {
   const endDate = b.endDate ? String(b.endDate) : date;
   if (!isDay(endDate) || endDate < date) return void res.status(400).json({ error: 'The last day is before the first.' });
   const rule = ruleFrom(b.repeat, date);
-  let tz = 'UTC'; try { tz = new Intl.DateTimeFormat('en-US', { timeZone: String(b.timeZone) }).resolvedOptions().timeZone; } catch { /* keep UTC */ }
   try {
-    res.json(await google.createEvent(String(b.calendarId || ''), { title, date, endDate, allDay: !!b.allDay, start: text(b.start, 5), end: text(b.end, 5), tz, location: text(b.location, 300) || undefined, repeat: rule ? repeatFrom(rule, date) : undefined }));
+    res.json(await google.createEvent(String(b.calendarId || ''), { title, date, endDate, allDay: !!b.allDay, start: text(b.start, 5), end: text(b.end, 5), tz: zone(b.timeZone), location: text(b.location, 300) || undefined, repeat: rule ? repeatFrom(rule, date) : undefined }));
   } catch (e: any) { res.status(e.status || 502).json({ error: e.message || 'Google would not add that.' }); }
+}));
+const zone = (v: unknown) => { try { return new Intl.DateTimeFormat('en-US', { timeZone: String(v) }).resolvedOptions().timeZone; } catch { return 'UTC'; } };
+/** One event, or with `series` every event of a repeating one. */
+app.patch('/api/events/:id', wrap(async (req, res) => {
+  const b = req.body || {}, w = b.when, series = typeof b.series === 'string' ? b.series : '';
+  if (b.title !== undefined && !text(b.title, 300)) return void res.status(400).json({ error: 'Give the event a name.' });
+  if (w && !(isDay(w.date) && isDay(w.endDate) && w.endDate >= w.date)) return void res.status(400).json({ error: 'The last day is before the first.' });
+  try {
+    await google.updateEvent(String(b.calendarId || ''), series || req.params.id, {
+      title: b.title === undefined ? undefined : text(b.title, 300), location: b.location === undefined ? undefined : text(b.location, 300),
+      when: w ? { date: w.date, endDate: w.endDate, allDay: !!w.allDay, start: text(w.start, 5), end: text(w.end, 5), tz: zone(w.timeZone) } : undefined,
+    }, !!series);
+    res.json({ ok: true });
+  } catch (e: any) { res.status(e.status || 502).json({ error: e.message || 'Google would not change that.' }); }
+}));
+app.delete('/api/events/:id', wrap(async (req, res) => {
+  try { await google.deleteEvent(String(req.query.calendarId || ''), req.params.id); res.json({ ok: true }); }
+  catch (e: any) { res.status(e.status || 502).json({ error: e.message || 'Google would not delete that.' }); }
 }));
 app.get('/api/events', wrap(async (req, res) => {
   const from = text(req.query.from, 40), to = text(req.query.to, 40);

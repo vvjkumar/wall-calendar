@@ -39,7 +39,7 @@ export function useWeather(enabled: boolean, version: string) {
   return wx;
 }
 
-/** Events between two dates, refreshed every 5 minutes. */
+/** Events between two dates. Changes made in Google Calendar show within a minute, or as soon as the page is looked at again. */
 export function useEvents(from: Date, to: Date, version: string) {
   const [events, setEvents] = useState<CalEvent[]>([]);
   const key = `${from.toISOString()}|${to.toISOString()}|${version}`;
@@ -47,7 +47,11 @@ export function useEvents(from: Date, to: Date, version: string) {
     try { setEvents(await api.get<CalEvent[]>(`/api/events?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`)); } catch { /* keep what we have */ }
   }, [key]);
   useEffect(() => { load(); }, [load]);
-  useInterval(load, 5 * 60_000);
+  useInterval(load, 60_000);
+  useEffect(() => {
+    const seen = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', seen); return () => document.removeEventListener('visibilitychange', seen);
+  }, [load]);
   return events;
 }
 
