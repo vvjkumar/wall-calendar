@@ -16,14 +16,14 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
 
 /** A person's photo, name, role and optional Google address. Tap the photo to change it. */
 function PersonCard({ p }: { p: Person }) {
-  const { updatePerson, deletePerson, toast, me, people } = useData();
+  const { updatePerson, deletePerson, me, people } = useData();
   const [name, setName] = useState(p.name), [email, setEmail] = useState(p.email ?? '');
   return (
     <div className="su-person">
       <div className="su-ph"><PhotoEdit person={p} size={64} />{p.avatar && <button className="su-rm" type="button" onClick={() => updatePerson(p.id, { avatar: null })}>Remove photo</button>}</div>
       <div className="su-fields">
         <input className="input" value={name} aria-label="Name" onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name !== p.name && updatePerson(p.id, { name: name.trim() })} />
-        <input className="input" value={email} aria-label="Google email (optional)" placeholder="Google email (optional)" inputMode="email" autoCapitalize="off" onChange={e => setEmail(e.target.value)} onBlur={() => email !== (p.email ?? '') && updatePerson(p.id, { email })} />
+        {me.kind === 'person' && <input className="input" value={email} aria-label="Google email (optional)" placeholder="Google email (optional)" inputMode="email" autoCapitalize="off" onChange={e => setEmail(e.target.value)} onBlur={() => email !== (p.email ?? '') && updatePerson(p.id, { email })} />}
         <div className="row between">
           <Seg label="Role" value={p.role} options={[['adult', 'Adult'], ['child', 'Child']]} onChange={role => updatePerson(p.id, { role })} />
           {me.kind === 'person' && people.length > 1 && <button className="btn ghost sm danger-text" type="button" onClick={() => { if (confirm(`Remove ${p.name}? Their tasks stay, unassigned.`)) deletePerson(p.id); }}><i className="ri-delete-bin-line" aria-hidden="true" />Remove</button>}
@@ -34,7 +34,7 @@ function PersonCard({ p }: { p: Person }) {
 }
 
 function AddPerson() {
-  const { addPerson, toast } = useData();
+  const { addPerson, toast, me } = useData();
   const [name, setName] = useState(''), [role, setRole] = useState<'adult' | 'child'>('adult'), [avatar, setAvatar] = useState<string | null>(null), [email, setEmail] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const submit = async () => {
@@ -51,7 +51,7 @@ function AddPerson() {
       <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) try { setAvatar(await photoToAvatar(f)); } catch { toast('Could not use that photo'); } }} />
       <form className="su-fields" onSubmit={e => { e.preventDefault(); submit(); }}>
         <input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="Name" aria-label="New person's name" />
-        <input className="input" value={email} onChange={e => setEmail(e.target.value)} placeholder="Google email (optional)" inputMode="email" autoCapitalize="off" aria-label="Google email" />
+        {me.kind === 'person' && <input className="input" value={email} onChange={e => setEmail(e.target.value)} placeholder="Google email (optional)" inputMode="email" autoCapitalize="off" aria-label="Google email" />}
         <div className="row between"><Seg label="Role" value={role} options={[['adult', 'Adult'], ['child', 'Child']]} onChange={setRole} /><button className="btn primary sm" type="submit"><i className="ri-add-line" aria-hidden="true" />Add</button></div>
       </form>
     </div>
@@ -129,7 +129,7 @@ export function SetupPage({ theme, onTheme, compact }: { theme: ThemePref; onThe
           <div><span className="eyebrow">Family</span><h2 className="h3">Who lives here</h2></div>
           {people.map(p => <PersonCard key={p.id} p={p} />)}
           <AddPerson />
-          <p className="small muted">A Google email lets that person sign in on their own phone.</p>
+          <p className="small muted">{me.kind === 'person' ? 'A Google email lets that person sign in on their own phone.' : 'To let someone sign in on their own phone, add their Google email from a phone or computer that is signed in.'}</p>
         </section>
 
         <div className="su-wide su-sec"><h2 className="h2">Connectors</h2><p className="muted">What Homeboard brings together on the wall.</p></div>

@@ -193,7 +193,9 @@ app.get('/api/state', wrap(async (req, res) => res.json(await loadState(typeof r
 /* ───────── Family ───────── */
 const IMG = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const avatar = (v: unknown) => (typeof v === 'string' && v.length < 150_000 && IMG.test(v) ? v : null);
+const ONLY_PERSON = 'Only someone signed in with Google can choose who may sign in.'; // an email here is a key to the house, banks included
 app.post('/api/people', wrap(async (req, res) => {
+  if (req.auth?.t !== 'u' && text(req.body.email)) return void res.status(403).json({ error: ONLY_PERSON });
   const name = text(req.body.name, 60); if (!name) return void res.status(400).json({ error: 'name required' });
   const n = Number((await query('select count(*)::int as n from people'))[0].n);
   const id = uid();
@@ -202,6 +204,7 @@ app.post('/api/people', wrap(async (req, res) => {
   res.json({ id });
 }));
 app.patch('/api/people/:id', wrap(async (req, res) => {
+  if (req.auth?.t !== 'u' && req.body.email !== undefined) return void res.status(403).json({ error: ONLY_PERSON });
   const b = req.body, sets: string[] = [], vals: unknown[] = [req.params.id];
   const add = (col: string, v: unknown) => { vals.push(v); sets.push(`${col} = $${vals.length}`); };
   if (b.name !== undefined && text(b.name, 60)) add('name', text(b.name, 60));

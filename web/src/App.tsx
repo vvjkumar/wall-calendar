@@ -39,16 +39,17 @@ export default function App() {
   if (!me && down) return <div className="boot">Can&rsquo;t reach Homeboard right now. <button className="btn secondary" type="button" onClick={() => location.reload()}>Try again</button></div>;
   if (!me) return <div className="boot">Loading…</div>;
   if (!me.authenticated) return <Login me={me} />;
-  return <DataProvider me={me}><Shell phone={phone} theme={theme} setTheme={setTheme} /></DataProvider>;
+  return <DataProvider me={me}><Shell display={me.kind === 'display'} phone={phone} theme={theme} setTheme={setTheme} /></DataProvider>;
 }
 
-function Shell({ phone, theme, setTheme }: { phone: boolean; theme: ThemePref; setTheme: (t: ThemePref) => void }) {
+function Shell({ display, phone, theme, setTheme }: { display: boolean; phone: boolean; theme: ThemePref; setTheme: (t: ThemePref) => void }) {
   const route = useRoute();
   useKiosk();
-  // A wall display that was left on another page comes back home after two quiet minutes.
+  // A wall that was left on another page comes back home after two quiet minutes. Someone setting up on their own computer is left alone:
+  // they may be typing at the bank's sign-in, or copying the car token, which is shown once.
   const [seen, setSeen] = useState(Date.now());
   useEffect(() => { const f = () => setSeen(Date.now()); addEventListener('pointerdown', f); return () => removeEventListener('pointerdown', f); }, []);
-  useInterval(() => { if (!phone && route !== '/' && route !== '/connect-bank' && Date.now() - seen > 120_000) go('/'); }, 15_000);
+  useInterval(() => { if (!phone && route !== '/' && (display || (route !== '/connect-bank' && route !== '/setup')) && Date.now() - seen > 120_000) go('/'); }, 15_000);
 
   if (route === '/connect-bank') return <ConnectBank />;
   if (route === '/setup') return <SetupPage theme={theme} onTheme={setTheme} compact={phone} />;

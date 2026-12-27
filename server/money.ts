@@ -10,14 +10,14 @@ export async function money(today: string): Promise<Money> {
   await refreshStale();
   const month = today.slice(0, 7);
   const [banks, accounts, cards, spent] = await Promise.all([
-    query('select id, name, status, synced_at from plaid_items order by created_at, id'),
-    query('select id, item_id, name, mask, type, current, currency, counted, duplicate from plaid_accounts order by type, name, id'),
+    query('select id, name, status, coalesce(bank_at, synced_at) as synced_at from plaid_items order by created_at, id'),
+    query('select id, item_id, name, mask, type, current, currency, counted, duplicate from plaid_accounts where not gone order by type, name, id'),
     query(`select coalesce(currency, 'USD') as currency, sum(current) as value from plaid_accounts
-      where counted and type = 'credit' and current is not null group by 1 order by 2 desc`),
+      where counted and not gone and type = 'credit' and current is not null group by 1 order by 2 desc`),
     // Plaid: a positive amount is money going out, so refunds take away. Moving money or paying off a card is not spending.
     query(`select coalesce(t.currency, a.currency, 'USD') as currency, sum(t.amount) as value from plaid_transactions t join plaid_accounts a on a.id = t.account_id
-      where a.counted and a.type in ('credit', 'depository') and left(t.date, 7) = $1
-        and coalesce(t.category, '') not in ('INCOME', 'TRANSFER_IN', 'TRANSFER_OUT') and coalesce(t.detail, '') <> 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT'
+      where a.counted and not a.gone and a.type in ('credit', 'depository') and left(t.date, 7) = $1
+        and coalesce(t.category, '') not in ('INCOME', 'TRANSFER_IN', 'TRANSFER_OUT', 'LOAN_DISBURSEMENTS') and coalesce(t.detail, '') <> 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT'
       group by 1 order by 2 desc`, [month]),
   ]);
   const used = banks.filter(b => accounts.some(a => a.item_id === b.id && a.counted));

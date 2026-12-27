@@ -15,6 +15,15 @@ export function spendView(m: Money): SpendView {
   return { kind: 'value', text: amounts(m.spent) };
 }
 
+export type CardsView = SpendView | { kind: 'unknown' };
+/** The same for the card balance: $0.00 only when the cards really add up to nothing. */
+export function cardsView(m: Money): CardsView {
+  const cards = m.accounts.filter(a => a.counted && a.type === 'credit');
+  if (!cards.length) return { kind: m.banks.some(b => b.status === 'pending' && !m.accounts.some(a => a.bankId === b.id)) ? 'waiting' : 'none' };
+  if (cards.every(a => !a.balance)) return { kind: 'unknown' };
+  return { kind: 'value', text: amounts(m.cards) };
+}
+
 /** The time if it was today, otherwise the date too. */
 export function whenText(iso: string, now: Date) {
   const d = new Date(iso);

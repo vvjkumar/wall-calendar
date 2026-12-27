@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { amounts, spendView, whenText } from './money.js';
+import { amounts, cardsView, spendView, whenText } from './money.js';
 import type { Money, MoneyAccount } from './types.js';
 
 const usd = (value: number) => ({ currency: 'USD', value });
@@ -19,6 +19,14 @@ test('spendView says what is missing instead of showing zero', () => {
   assert.deepEqual(spendView(m({ spentReady: false })), { kind: 'waiting' });
   assert.deepEqual(spendView(m({ spentReady: false, accounts: [] })), { kind: 'waiting' });
   assert.deepEqual(spendView(m()), { kind: 'value', text: '$12.50' });
+});
+test('cardsView never says $0 when there is no figure', () => {
+  assert.deepEqual(cardsView(m({ cards: [usd(480)] })), { kind: 'value', text: '$480.00' });
+  assert.deepEqual(cardsView(m({ cards: [usd(0)] })), { kind: 'value', text: '$0.00' });
+  assert.deepEqual(cardsView(m({ banks: [{ id: 'b', name: 'B', status: 'pending', syncedAt: null }], accounts: [] })), { kind: 'waiting' });
+  assert.deepEqual(cardsView(m({ accounts: [acct(false)] })), { kind: 'none' });
+  assert.deepEqual(cardsView(m({ accounts: [{ ...acct(true), type: 'depository' }] })), { kind: 'none' });
+  assert.deepEqual(cardsView(m({ accounts: [{ ...acct(true), balance: null }] })), { kind: 'unknown' });
 });
 test('whenText gives the time today and the date before that', () => {
   const now = new Date(2026, 11, 26, 16, 0);

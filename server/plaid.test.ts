@@ -35,6 +35,7 @@ beforeEach(async () => {
     '/item/public_token/exchange': () => ({ access_token: 'access-sandbox-1', item_id: 'item-1' }),
     '/accounts/get': () => ({ accounts: [account('a1')] }),
     '/transactions/sync': () => page({ added: [txn('t1', 20)] }),
+    '/item/get': () => ({ item: {}, status: { transactions: { last_successful_update: '2026-12-22T08:00:00Z' } } }),
     '/item/remove': () => ({ request_id: 'r' }),
     '/link/token/create': () => ({ link_token: 'link-1' }),
   };
@@ -140,4 +141,38 @@ test('disconnecting tells Plaid first, and keeps the bank if Plaid did not hear'
   assert.equal((await send('DELETE', `/api/plaid/items/${id}`, app.userCookie)).status, 200);
   assert.equal(await row(id), undefined);
   assert.deepEqual(await amounts(), {});
+});
+const accounts = async () => Object.fromEntries((await db.query('select id, counted, duplicate, gone from plaid_accounts order by id')).map(r => [r.id, [r.counted, r.duplicate, r.gone]]));
+test('replacing a bank: once the old login goes, its copy counts again', async () => {
+  const old = await P.connect('public-1', { id: 'ins_1', name: 'Test Bank' });
+  plaid['/transactions/sync'] = () => page();
+  for (const id of ['b1', 'c1']) { plaid['/accounts/get'] = () => ({ accounts: [account(id)] }); await P.connect('public-2', { id: 'ins_1', name: 'Test Bank' }); }
+  await P.disconnect(old);
+  assert.deepEqual(await accounts(), { b1: [true, false, false], c1: [false, true, false] }, 'exactly one of the two copies left counts');
+});
+test('replacing a bank keeps an account the household had left out', async () => {
+  const old = await P.connect('public-1', { id: 'ins_1', name: 'Test Bank' });
+  await db.query("update plaid_accounts set counted = false where id = 'a1'");
+  plaid['/accounts/get'] = () => ({ accounts: [account('b1')] }); plaid['/transactions/sync'] = () => page();
+  await P.connect('public-2', { id: 'ins_1', name: 'Test Bank' }); await P.disconnect(old);
+  assert.deepEqual(await accounts(), { b1: [false, false, false] });
+});
+test('an account that goes missing and comes back keeps its choice and its spending', async () => {
+  const id = await P.connect('public-1', { id: 'ins_1', name: 'Test Bank' });
+  await db.query("update plaid_accounts set counted = false where id = 'a1'");
+  plaid['/accounts/get'] = () => ({ accounts: [account('a9', { mask: '9' })] }); plaid['/transactions/sync'] = b => (b.cursor ? page() : page({ added: [txn('t1', 20), txn('t9', 5, { account_id: 'a9' })] }));
+  await P.syncItem(id);
+  assert.deepEqual(await accounts(), { a1: [false, false, true], a9: [true, false, false] });
+  assert.equal((await amounts()).t9, 5, 'a newly shared account brings its earlier spending');
+  plaid['/accounts/get'] = () => ({ accounts: [account('a1'), account('a9', { mask: '9' })] });
+  await P.syncItem(id);
+  assert.deepEqual((await accounts()).a1, [false, false, false]);
+  assert.deepEqual(await amounts(), { t1: 20, t9: 5 });
+});
+test('the date kept is when the bank itself last answered', async () => {
+  const id = await P.connect('public-1', { id: 'ins_1', name: 'Test Bank' });
+  assert.equal((await row(id)).bank_at.toISOString(), '2026-12-22T08:00:00.000Z');
+  plaid['/item/get'] = () => ({ fail: 'INTERNAL_SERVER_ERROR' });
+  await P.syncItem(id);
+  assert.equal((await row(id)).bank_at.toISOString(), '2026-12-22T08:00:00.000Z', 'not knowing does not make it look newer');
 });

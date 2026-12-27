@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { go } from '../lib/router';
-import { amounts, spendView, whenText } from '../lib/money';
+import { amounts, cardsView, spendView, whenText, type CardsView } from '../lib/money';
 import type { Widget } from '../lib/widgets';
 import type { Money } from '../lib/types';
 import { useWall } from './context';
@@ -29,22 +29,21 @@ function MoneyCard({ widget, title, icon, children }: { widget: Widget; title: s
       {body}
       {money && money.banks.length > 0 && (
         <p className="mn-foot">{login.length ? <button type="button" onClick={() => go('/setup')}>{login[0].name}: sign in again in Setup</button> : null}
-          <span>{stale && 'Offline · '}{money.asOf ? `Updated ${whenText(money.asOf, now)}` : 'Not updated yet'}</span></p>
+          <span>{stale && 'Offline · '}{money.asOf ? `Bank data from ${whenText(money.asOf, now)}` : 'Not updated yet'}</span></p>
       )}
     </section>
   );
 }
 
+function Figure({ view, none, waiting }: { view: CardsView; none: string; waiting: string }) {
+  if (view.kind === 'value') return <div className="mn-fig">{view.text}</div>;
+  return <div className="wl-empty">{view.kind === 'waiting' ? waiting : view.kind === 'none' ? none : 'The bank did not give a balance.'}</div>;
+}
 export function CardsWidget({ widget }: { widget: Widget }) {
-  return <MoneyCard widget={widget} title="Card balance" icon="ri-bank-card-line">{m => <div className="mn-fig">{amounts(m.cards)}</div>}</MoneyCard>;
+  return <MoneyCard widget={widget} title="Card balance" icon="ri-bank-card-line">{m => <Figure view={cardsView(m)} none="No credit card is counted. Choose in Setup." waiting="Getting balances…" />}</MoneyCard>;
 }
 export function SpentWidget({ widget }: { widget: Widget }) {
-  return (
-    <MoneyCard widget={widget} title="Spent this month" icon="ri-shopping-bag-3-line">{m => {
-      const v = spendView(m);
-      return v.kind === 'value' ? <div className="mn-fig">{v.text}</div> : <div className="wl-empty">{v.kind === 'waiting' ? 'Getting transactions…' : 'Choose which accounts count in Setup.'}</div>;
-    }}</MoneyCard>
-  );
+  return <MoneyCard widget={widget} title="Spent this month" icon="ri-shopping-bag-3-line">{m => <Figure view={spendView(m)} none="Choose which accounts count in Setup." waiting="Getting transactions…" />}</MoneyCard>;
 }
 export function AccountsWidget({ widget }: { widget: Widget }) {
   return (

@@ -25,6 +25,21 @@ test('spend: refunds subtract; pay, transfers and card payments are skipped; loa
   await txn('chk', 400, 'LOAN_PAYMENTS', 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT'); await txn('chk', 1200, 'LOAN_PAYMENTS', 'LOAN_PAYMENTS_MORTGAGE_PAYMENT'); await txn('chk', 10.25, null);
   assert.deepEqual((await money()).spent, [{ currency: 'USD', value: 1280.25 }]);
 });
+test('spend: a loan paid out to you is not a refund', async () => {
+  await bank('b'); await account('chk', 'b', 'depository', 0); await txn('chk', 40); await txn('chk', -5000, 'LOAN_DISBURSEMENTS', 'LOAN_DISBURSEMENTS_PERSONAL');
+  assert.deepEqual((await money()).spent, [{ currency: 'USD', value: 40 }]);
+});
+test('an account the bank no longer shares is left out everywhere', async () => {
+  await bank('b'); await account('card', 'b', 'credit', 500); await txn('card', 40); await query("update plaid_accounts set gone = true where id = 'card'");
+  const m = await money();
+  assert.deepEqual([m.cards, m.spent, m.accounts], [[], [], []]);
+});
+test('figures are dated by the bank, not by when Homeboard asked', async () => {
+  await bank('b'); await account('card', 'b', 'credit', 5); await query("update plaid_items set bank_at = '2026-12-26T09:00:00Z'");
+  const m = await money();
+  assert.equal(m.asOf, '2026-12-26T09:00:00.000Z');
+  assert.equal(m.banks[0].syncedAt, '2026-12-26T09:00:00.000Z');
+});
 test('spend: only this month', async () => {
   await bank('b'); await account('card', 'b', 'credit', 0);
   for (const [d, a] of [['2026-11-30', 1], ['2026-12-01', 10], ['2026-12-31', 100], ['2027-01-01', 1000]] as const) await txn('card', a, 'FOOD_AND_DRINK', null, d);

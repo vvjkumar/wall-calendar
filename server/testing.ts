@@ -9,6 +9,12 @@ export async function startApp(env: Record<string, string> = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'homeboard-test-'));
   for (const k of ['DATABASE_URL', 'POSTGRES_URL', 'DEMO', 'VERCEL', 'BASE_URL']) delete process.env[k];
   Object.assign(process.env, { DATA_DIR: dir, ALLOWED_EMAILS: 'test@example.com', ...env });
+  const real = process.env.TEST_DATABASE_URL; // optional: a real Postgres, emptied first, so run the files one at a time
+  if (real) {
+    if (!new URL(real).pathname.includes('test')) throw new Error('TEST_DATABASE_URL is emptied by the tests: its database name must contain "test".');
+    process.env.DATABASE_URL = real;
+    await (await import('./db.js')).query('drop schema if exists public cascade').then(async () => (await import('./db.js')).query('create schema public'));
+  }
   const { app } = await import('./app.js');
   const { query, ready } = await import('./db.js');
   const { sign } = await import('./secure.js');

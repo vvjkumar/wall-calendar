@@ -68,13 +68,19 @@ async function changes(token: string, cursor: string | null) {
   }
 }
 
+/** The same account seen through another login: same bank, last digits, kind and name. */
+const SAME = 'o.mask is not distinct from n.mask and o.subtype is not distinct from n.subtype and o.name = n.name';
+
 export async function syncItem(itemId: string): Promise<void> {
   const token = await tokenOf(itemId);
   await query('update plaid_items set checked_at = now() where id = $1', [itemId]);
   try {
     const item = (await query('select cursor, institution_id, name from plaid_items where id = $1', [itemId]))[0];
-    const { accounts } = await call('/accounts/get', { access_token: token });
-    const ch = await changes(token, item.cursor);
+    const [{ accounts }, info] = await Promise.all([call('/accounts/get', { access_token: token }), call('/item/get', { access_token: token }).catch(() => null)]);
+    const bankAt = info?.status?.transactions?.last_successful_update ?? null; // when the bank itself last answered Plaid, which can be days before now
+    const shared = new Set((await query('select id from plaid_accounts where item_id = $1 and not gone', [itemId])).map(r => r.id));
+    const full = accounts.some((a: any) => !shared.has(a.account_id)); // an account new to this login: its earlier spending is behind the cursor
+    const ch = await changes(token, full ? null : item.cursor);
     const rows = accounts.map((a: any) => ({ id: a.account_id, name: a.name || a.official_name || 'Account', mask: a.mask ?? null, type: a.type, subtype: a.subtype ?? null, current: a.balances?.current ?? null, currency: a.balances?.iso_currency_code ?? a.balances?.unofficial_currency_code ?? null }));
     const known = new Set(rows.map((a: any) => a.id));
     // Only what the totals need: no shop names or descriptions
@@ -84,16 +90,17 @@ export async function syncItem(itemId: string): Promise<void> {
         select n.id, $1, n.name, n.mask, n.type, n.subtype, n.current, n.currency, not d.dup, d.dup
         from jsonb_to_recordset($2::jsonb) as n(id text, name text, mask text, type text, subtype text, current numeric, currency text)
         cross join lateral (select exists (select 1 from plaid_accounts o join plaid_items i on i.id = o.item_id
-          where o.item_id <> $1 and o.id <> n.id and o.mask is not distinct from n.mask and o.subtype is not distinct from n.subtype and o.name = n.name
-            and coalesce(i.institution_id, i.name) = $3) as dup) d
-        on conflict (id) do update set name = excluded.name, mask = excluded.mask, type = excluded.type, subtype = excluded.subtype, current = excluded.current, currency = excluded.currency`,
+          where o.item_id <> $1 and not o.gone and ${SAME} and coalesce(i.institution_id, i.name) = $3) as dup) d
+        on conflict (id) do update set name = excluded.name, mask = excluded.mask, type = excluded.type, subtype = excluded.subtype, current = excluded.current, currency = excluded.currency, gone = false`,
       [itemId, JSON.stringify(rows), item.institution_id ?? item.name]);
-      await q('delete from plaid_accounts where item_id = $1 and not (id = any($2::text[]))', [itemId, [...known]]);
+      // An account the bank no longer shares is set aside, not deleted: it often comes back, and whether it counts was someone's choice.
+      await q('update plaid_accounts set gone = true where item_id = $1 and not (id = any($2::text[]))', [itemId, [...known]]);
+      if (full) await q('delete from plaid_transactions where account_id = any($1::text[])', [[...known]]);
       await q(`insert into plaid_transactions (id, account_id, date, amount, currency, category, detail)
         select * from jsonb_to_recordset($1::jsonb) as n(id text, account_id text, date text, amount numeric, currency text, category text, detail text)
         on conflict (id) do update set account_id = excluded.account_id, date = excluded.date, amount = excluded.amount, currency = excluded.currency, category = excluded.category, detail = excluded.detail`, [JSON.stringify(spending)]);
       await q('delete from plaid_transactions where id = any($1::text[])', [ch.removed]);
-      await q('update plaid_items set cursor = $2, status = $3, synced_at = now() where id = $1', [itemId, ch.cursor, ch.notReady ? 'pending' : 'ok']);
+      await q('update plaid_items set cursor = $2, status = $3, synced_at = now(), bank_at = coalesce($4::timestamptz, bank_at) where id = $1', [itemId, ch.cursor, ch.notReady ? 'pending' : 'ok', bankAt]);
     });
   } catch (e) {
     const login = e instanceof PlaidError && ['ITEM_LOGIN_REQUIRED', 'ACCESS_NOT_GRANTED', 'INVALID_CREDENTIALS', 'INVALID_UPDATED_USERNAME'].includes(e.code);
@@ -117,5 +124,16 @@ export async function disconnect(itemId: string): Promise<void> {
     try { await call('/item/remove', { access_token: token }); }
     catch (e) { if (!(e instanceof PlaidError) || e.code !== 'ITEM_NOT_FOUND') throw e; }
   }
-  await query('delete from plaid_items where id = $1', [itemId]);
+  await tx(async q => {
+    // Copies of these accounts under other logins, which were left out so nothing counted twice
+    const copies = await q(`select n.id as old, n.counted, o.id, o.duplicate from plaid_accounts n join plaid_items ni on ni.id = n.item_id
+      join plaid_accounts o on o.item_id <> n.item_id and not o.gone and ${SAME}
+      join plaid_items oi on oi.id = o.item_id and coalesce(oi.institution_id, oi.name) = coalesce(ni.institution_id, ni.name)
+      where n.item_id = $1 order by oi.created_at, o.id`, [itemId]);
+    await q('delete from plaid_items where id = $1', [itemId]);
+    for (const old of new Set(copies.map(c => c.old))) {
+      const left = copies.filter(c => c.old === old);
+      if (left.every(c => c.duplicate)) await q('update plaid_accounts set duplicate = false, counted = counted or $2 where id = $1', [left[0].id, left[0].counted]); // one takes its place
+    }
+  });
 }

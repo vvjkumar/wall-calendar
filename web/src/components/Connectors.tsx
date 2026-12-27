@@ -10,7 +10,7 @@ const say = (b: Bank) => {
   const when = b.syncedAt ? whenText(b.syncedAt, new Date()) : null;
   if (b.status === 'login') return `Needs your sign-in again${when ? ` · figures from ${when}` : ''}`;
   if (b.status === 'pending') return 'Getting transactions. This can take a few minutes.';
-  return `${b.status === 'error' ? 'Could not update · figures from' : 'Updated'} ${when ?? 'never'}`;
+  return `${b.status === 'error' ? 'Could not update · figures from' : 'Bank data from'} ${when ?? 'never'}`;
 };
 
 /** Banks and cards: connect, choose which accounts count, sign in again, disconnect. */

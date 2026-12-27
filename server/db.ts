@@ -91,6 +91,8 @@ create table if not exists plaid_accounts (
   id text primary key, item_id text not null references plaid_items(id) on delete cascade, name text not null, mask text, type text, subtype text,
   current numeric, currency text, counted boolean not null default true, duplicate boolean not null default false
 );
+alter table plaid_items add column if not exists bank_at timestamptz;
+alter table plaid_accounts add column if not exists gone boolean not null default false;
 create table if not exists plaid_transactions (
   id text primary key, account_id text not null references plaid_accounts(id) on delete cascade, date text not null, amount numeric not null,
   currency text, category text, detail text
