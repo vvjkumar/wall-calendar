@@ -7,3 +7,4 @@ data-demo/
 .DS_Store
 *.log
 apk/
+teslamate/.env

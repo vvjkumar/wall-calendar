@@ -1,0 +1,48 @@
+# TeslaMate, as in its own documentation (docs.teslamate.org), plus the helper that tells Homeboard about the battery.
+services:
+  teslamate:
+    image: teslamate/teslamate:latest
+    restart: always
+    environment:
+      - ENCRYPTION_KEY=${TESLAMATE_ENCRYPTION_KEY:?set it in .env}
+      - DATABASE_USER=teslamate
+      - DATABASE_PASS=${TESLAMATE_DB_PASSWORD:?set it in .env}
+      - DATABASE_NAME=teslamate
+      - DATABASE_HOST=database
+      - MQTT_HOST=mosquitto
+    ports:
+      - 127.0.0.1:4000:4000 # this computer only: TeslaMate has no sign-in of its own
+    depends_on: [database, mosquitto]
+    cap_drop: [all]
+
+  database:
+    image: postgres:19-trixie
+    restart: always
+    environment:
+      - POSTGRES_USER=teslamate
+      - POSTGRES_PASSWORD=${TESLAMATE_DB_PASSWORD:?set it in .env}
+      - POSTGRES_DB=teslamate
+    volumes:
+      - teslamate-db:/var/lib/postgresql
+
+  mosquitto: # no ports: only these containers can reach it
+    image: eclipse-mosquitto:2
+    restart: always
+    command: mosquitto -c /mosquitto-no-auth.conf
+    volumes:
+      - mosquitto-conf:/mosquitto/config
+      - mosquitto-data:/mosquitto/data
+
+  pusher:
+    build: ./pusher
+    restart: always
+    environment:
+      - HOMEBOARD_URL=${HOMEBOARD_URL:?set it in .env}
+      - HOMEBOARD_TOKEN=${HOMEBOARD_TOKEN:?set it in .env}
+      - MQTT_HOST=mosquitto
+    depends_on: [mosquitto]
+
+volumes:
+  teslamate-db:
+  mosquitto-conf:
+  mosquitto-data:

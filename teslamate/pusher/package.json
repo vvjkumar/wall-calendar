@@ -1,0 +1,10 @@
+{
+  "name": "homeboard-teslamate-pusher",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sends the car's battery from TeslaMate to Homeboard",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node index.mjs" },
+  "dependencies": { "mqtt": "5.18.1" }
+}
