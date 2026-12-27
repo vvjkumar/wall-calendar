@@ -15,8 +15,8 @@ input { -webkit-user-select: text; user-select: text; }
 
 /* ───────── Board: widgets on a 12 by 12 grid (components/Board.tsx); each card fills its cell ───────── */
 .wl-board { flex: 1; min-height: 0; padding: 4px 24px 24px; overflow: hidden auto; scrollbar-width: thin; }
-.wl-cell { min-width: 0; min-height: 0; display: flex; } .wl-cell > .card { flex: 1; min-width: 0; }
-.wl-stacked { display: flex; flex-direction: column; gap: 16px; } .wl-stacked .wl-cell { flex: none; min-height: 380px; } .wl-stacked .wl-cell-weather { min-height: 0; }
+.wl-cell { min-width: 0; min-height: 0; height: 100%; display: flex; } .wl-cell > .card { flex: 1; min-width: 0; }
+.wl-stacked { display: flex; flex-direction: column; gap: 16px; } .wl-stacked .wl-cell { flex: none; height: auto; min-height: 380px; } .wl-stacked .wl-cell-weather { min-height: 0; }
 .wl-w { min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 18px 20px; container-type: size; }
 .wl-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex: none; min-height: 44px; }
 .wl-h .h3 { font-size: 20px; }
@@ -25,6 +25,19 @@ input { -webkit-user-select: text; user-select: text; }
 .wl-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .wl-foot { margin-top: 10px; flex: none; }
 .wl-w .icon-btn { width: 44px; height: 44px; }
+
+/* Arranging: a cover takes every touch, so a drag never ticks or opens anything underneath */
+.wl-bare { display: grid; place-items: center; } .wl-bare p { margin: 0 0 14px; }
+.wl-cover { position: absolute; inset: 0; z-index: 5; border-radius: var(--r-card); box-shadow: inset 0 0 0 2px var(--primary); background: color-mix(in oklch, var(--card) 35%, transparent); cursor: grab; touch-action: none; }
+.react-draggable-dragging .wl-cover { cursor: grabbing; }
+.wl-x { position: absolute; top: 6px; left: 6px; width: 44px; height: 44px; border: 0; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: var(--primary); color: var(--primary-foreground); cursor: pointer; }
+.wl-board .react-grid-item > .react-resizable-handle { width: 44px; height: 44px; opacity: 1; z-index: 6; touch-action: none; }
+.wl-board .react-grid-item > .react-resizable-handle::after { right: 12px; bottom: 12px; width: 16px; height: 16px; border-color: var(--primary); border-width: 0 4px 4px 0; border-bottom-right-radius: 6px; }
+.wl-board .react-grid-placeholder { background: var(--primary); border-radius: var(--r-card); }
+.wg-list { display: grid; gap: 8px; margin-top: 14px; }
+.wg-item { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 16px; border: 0; border-radius: var(--r-in); background: var(--muted); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wg-item > i { font-size: 24px; color: var(--primary); flex: none; } .wg-item > span { flex: 1; min-width: 0; display: grid; gap: 1px; } .wg-item small, .wg-item em { font-size: 13px; font-style: normal; color: var(--muted-foreground); }
+.wg-item:disabled { background: none; box-shadow: inset 0 0 0 1.5px var(--border); cursor: default; }
 
 /* ───────── Weather banner (the feature block) ───────── */
 .wl-w.wl-barw { padding-block: 14px; }
@@ -174,7 +187,7 @@ input { -webkit-user-select: text; user-select: text; }
 .dialog .small { font-size: 13px; }
 
 @media (max-width: 1100px) {
-  .wl-w, .wl-listcard { container-type: inline-size; } .wl-agenda { height: 520px; } .wl-wk-row { min-height: 64px; } .wl-wk-rows { grid-template-rows: none; }
+  .wl-edit { display: none; } .wl-w, .wl-listcard { container-type: inline-size; } .wl-agenda { height: 520px; } .wl-wk-row { min-height: 64px; } .wl-wk-rows { grid-template-rows: none; }
   .wl-bar { grid-template-columns: 1fr; gap: 10px; }
   .wl-setup { grid-template-columns: 1fr; }
 }

@@ -3,6 +3,7 @@ import { api } from './lib/api';
 import { useAppState } from './hooks';
 import { dateKey } from './lib/dates';
 import type { AppState, Item, Me, Person, Repeat, Settings, Tag } from './lib/types';
+import type { Widget } from './lib/widgets';
 import { Toasts, type ToastMsg } from './components/Dialog';
 
 export interface ItemPatch { done?: boolean; tag?: Tag; title?: string; assignees?: string[]; pos?: number; repeat?: Repeat | null }
@@ -20,6 +21,8 @@ interface Data {
   addGrocery: (name: string, assignees?: string[]) => Promise<void>;
   updateGrocery: (id: string, p: ItemPatch) => void; deleteGrocery: (id: string) => void; clearGroceries: () => void;
   saveSettings: (p: Partial<Settings>) => void;
+  /** null puts the standard layout back. False when it could not be saved. */
+  saveLayout: (l: Widget[] | null) => Promise<boolean>;
   addPerson: (p: PersonInput) => Promise<void>; updatePerson: (id: string, p: Partial<PersonInput>) => Promise<void>; deletePerson: (id: string) => Promise<void>;
   setCalendar: (id: string, p: { enabled?: boolean; personId?: string | null }) => void;
 }
@@ -81,6 +84,12 @@ export function DataProvider({ me, children }: { me: Me; children: ReactNode }) 
       updateGrocery: (id, p) => upd('groceries', 'groceries', id, p), deleteGrocery: id => del('groceries', 'groceries', id),
       clearGroceries: () => { patch(s => ({ ...s, groceries: s.groceries.filter(g => !g.done) })); api.del('/api/groceries?done=1').catch(fail('clear the list')); },
       saveSettings: p => { patch(s => ({ ...s, settings: { ...s.settings, ...p } })); api.put('/api/settings', p).then(reload).catch(fail('save settings')); },
+      saveLayout: async layout => {
+        try {
+          await api.put('/api/settings', { layout });
+          patch(s => ({ ...s, settings: { ...s.settings, layout } })); return true;
+        } catch { toast('Could not save the wall', 'Your changes are still here. Check the connection and try again.', 'ri-error-warning-line'); return false; }
+      },
       addPerson: async p => { await api.post('/api/people', p).catch(fail('add that person')); await reload(); },
       updatePerson: async (id, p) => { await api.patch(`/api/people/${id}`, p).catch(fail('save that person')); await reload(); },
       deletePerson: async id => { await api.del(`/api/people/${id}`).catch(fail('remove that person')); await reload(); },
