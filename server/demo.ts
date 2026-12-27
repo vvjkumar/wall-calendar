@@ -1,6 +1,7 @@
 // Demo mode (DEMO=1): a made-up family and a repeating week, so every week on the wall has something on it.
 import { query, ready } from './db.js';
 import { uid } from './secure.js';
+import type { Money } from '../web/src/lib/types.js';
 
 export type Who = 0 | 1 | 2 | null; // index into the demo family; null is everyone
 
@@ -49,4 +50,14 @@ export async function seedDemo() {
   for (const [name, done] of [['Oat milk', false], ['Eggs', true], ['Sourdough loaf', false], ['Bananas', false], ['Baby spinach', false], ['Greek yogurt', false], ['Chicken thighs', false], ['Olive oil', false]] as const) {
     await query('insert into groceries (id, name, done, done_at) values ($1, $2, $3, $4)', [uid(), name, done, done ? new Date() : null]);
   }
+}
+
+export function demoMoney(today: string): Money {
+  const at = new Date(Date.now() - 40 * 60e3).toISOString(), usd = (value: number) => ({ currency: 'USD', value });
+  const account = (id: string, bankId: string, name: string, mask: string, type: string, value: number) => ({ id, bankId, name, mask, type, balance: usd(value), counted: true, duplicate: false });
+  return {
+    configured: true, month: today.slice(0, 7), cards: [usd(2351.68)], spent: [usd(3184.2)], spentReady: true, asOf: at,
+    banks: [{ id: 'demo-1', name: 'Harbor Bank', status: 'ok', syncedAt: at }, { id: 'demo-2', name: 'Summit Card', status: 'ok', syncedAt: at }],
+    accounts: [account('d1', 'demo-2', 'Travel card', '4417', 'credit', 1846.23), account('d2', 'demo-1', 'Everyday card', '0932', 'credit', 505.45), account('d3', 'demo-1', 'Joint checking', '7710', 'depository', 6420.11)],
+  };
 }

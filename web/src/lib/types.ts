@@ -16,3 +16,10 @@ export interface AppState {
 export interface Me { authenticated: boolean; kind: 'person' | 'display' | null; email?: string; name?: string; googleConfigured: boolean; demo: boolean }
 export interface CalEvent { id: string; calendarId: string; personId: string | null; title: string; start: string; end: string; allDay: boolean; location?: string; eventId?: string; seriesId?: string }
 export interface Device { id: string; name: string; created_at: string; last_seen: string | null }
+
+export interface Amount { currency: string; value: number }
+/** `duplicate`: the same account seems to be connected under another login too. */
+export interface MoneyAccount { id: string; bankId: string; name: string; mask: string | null; type: string; balance: Amount | null; counted: boolean; duplicate: boolean }
+/** pending: transactions are still on their way. login: the bank wants its sign-in again. */
+export interface Bank { id: string; name: string; status: 'pending' | 'ok' | 'login' | 'error'; syncedAt: string | null }
+export interface Money { configured: boolean; banks: Bank[]; accounts: MoneyAccount[]; cards: Amount[]; spent: Amount[]; spentReady: boolean; month: string; asOf: string | null }

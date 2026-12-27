@@ -6,7 +6,8 @@ import { query, ready, getSetting, setSetting } from './db.js';
 import { randomCode, randomToken, sign, uid, verify, type Session } from './secure.js';
 import * as google from './google.js';
 import * as plaid from './plaid.js';
-import { demoEvents, seedDemo } from './demo.js';
+import { money } from './money.js';
+import { demoEvents, demoMoney, seedDemo } from './demo.js';
 import { FREQS, monthDayOf, nextAfter, onMonthDay, onWeekdays, repeatFrom, skips, weekdayOf } from '../web/src/lib/repeat.js';
 import type { Repeat } from '../web/src/lib/types.js';
 import { cleanLayout } from '../web/src/lib/widgets.js';
@@ -308,6 +309,11 @@ app.post('/api/plaid/connect', bank(async req => ({ id: await plaid.connect(text
 app.post('/api/plaid/items/:id/sync', bank(req => plaid.syncItem(req.params.id)));
 app.delete('/api/plaid/items/:id', bank(req => plaid.disconnect(req.params.id)));
 app.patch('/api/plaid/accounts/:id', bank(async req => { if (typeof req.body.counted === 'boolean') await query('update plaid_accounts set counted = $2 where id = $1', [req.params.id, req.body.counted]); }));
+app.get('/api/money', wrap(async (req, res) => {
+  const today = req.query.today;
+  if (!isDay(today)) return void res.status(400).json({ error: 'today required' });
+  res.json(DEMO && !(await query('select 1 from plaid_items limit 1')).length ? demoMoney(today) : await money(today));
+}));
 
 /* ───────── Weather (Open-Meteo: free, no key) ───────── */
 const wxCache = new Map<string, { at: number; data: unknown }>();
