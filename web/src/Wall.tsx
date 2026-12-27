@@ -2,7 +2,7 @@ import { useMemo, useReducer, useRef, useState, useEffect } from 'react';
 import { addDays, fmtLong, fmtTime, isoWeek, monthGrid } from './lib/dates';
 import { groupByDay } from './lib/events';
 import { go } from './lib/router';
-import { useEvents, useInterval, useNow, useWeather } from './hooks';
+import { useEvents, useInterval, useMoney, useNow, useWeather } from './hooks';
 import { useData } from './data';
 import type { Jump } from './components/Agenda';
 import { Board } from './components/Board';
@@ -62,7 +62,8 @@ export default function Wall() {
 
   const { place, units } = state.settings;
   const wx = useWeather(!!place, `${place?.lat},${place?.lon},${units}`);
-  const ctx: WallCtx = { now, today, selected, view, jump, counts: dayCounts, wx, calKey, pick, follow, navMonth };
+  const money = useMoney(layout.some(w => META[w.type].money));
+  const ctx: WallCtx = { money, now, today, selected, view, jump, counts: dayCounts, wx, calKey, pick, follow, navMonth };
 
   return (
     <div className="app">
@@ -89,7 +90,7 @@ export default function Wall() {
       )}
 
       <WallContext.Provider value={ctx}>
-        <Board layout={layout} editing={editing} onMove={to => edit({ do: 'move', to })} onRemove={id => edit({ do: 'remove', id })}
+        <Board layout={layout} editing={editing} onMove={to => edit({ do: 'move', to })} onRemove={id => edit({ do: 'remove', id })} onConfig={(id, config) => edit({ do: 'config', id, config })}
           onAdd={() => { if (!editing) startEdit(); setGallery(true); }} />
       </WallContext.Provider>
 

@@ -31,3 +31,9 @@ test('addWidget goes below everything, once', () => {
 test('readingOrder goes top to bottom, then left to right', () => {
   assert.deepEqual(readingOrder([...DEFAULT_LAYOUT].reverse()).map(w => w.type), ['weather', 'calendar', 'week', 'tasks', 'agenda', 'groceries']);
 });
+test('money widgets can repeat, and hide their amounts when added', () => {
+  const l = addWidget(addWidget([], 'cards', 'c1'), 'cards', 'c2');
+  assert.equal(l.length, 2);
+  assert.deepEqual(l.map(w => w.config), [{ masked: true }, { masked: true }]);
+  assert.deepEqual(cleanLayout(l), l);
+});

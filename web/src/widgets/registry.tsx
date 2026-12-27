@@ -6,6 +6,7 @@ import { Calendar } from '../components/Calendar';
 import { Agenda } from '../components/Agenda';
 import { WeekWeather } from '../components/WeekWeather';
 import { GroceriesWidget, TasksWidget } from '../components/Lists';
+import { AccountsWidget, CardsWidget, SpentWidget } from './Money';
 import { useWall } from './context';
 
 const setup = () => go('/setup');
@@ -30,4 +31,5 @@ function ComingUp() {
 /** How each kind of widget is drawn. Names, icons and sizes are in lib/widgets.ts. */
 export const RENDER: Record<WidgetType, (p: { widget: Widget }) => JSX.Element> = {
   weather: WeatherNow, calendar: Month, agenda: ComingUp, week: Week, tasks: TasksWidget, groceries: GroceriesWidget,
+  cards: CardsWidget, spent: SpentWidget, accounts: AccountsWidget,
 };

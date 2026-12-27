@@ -1,10 +1,10 @@
 // The wall's layout: which widgets are on it, where, and how big. Shared by the server (which checks it) and the wall (which draws it).
-export type WidgetType = 'weather' | 'calendar' | 'agenda' | 'week' | 'tasks' | 'groceries';
+export type WidgetType = 'weather' | 'calendar' | 'agenda' | 'week' | 'tasks' | 'groceries' | 'cards' | 'spent' | 'accounts';
 /** `masked`: amounts show as dots until tapped. `carId`: which car a car widget is about. */
 export interface WidgetConfig { masked?: boolean; carId?: string }
 export interface Widget { id: string; type: WidgetType; x: number; y: number; w: number; h: number; config?: WidgetConfig }
-/** `single`: only one can be on the wall. `w` and `h` are the size it is added at. */
-export interface WidgetMeta { name: string; about: string; icon: string; single: boolean; w: number; h: number; minW: number; minH: number }
+/** `single`: only one can be on the wall. `w` and `h` are the size it is added at. `money`: its amounts can be hidden until tapped. */
+export interface WidgetMeta { name: string; about: string; icon: string; single: boolean; w: number; h: number; minW: number; minH: number; money?: true }
 
 export const COLS = 12, ROWS = 12; // twelve rows fill the screen; anything below that scrolls
 const MAX_WIDGETS = 40, MAX_Y = 400, MAX_H = 24;
@@ -16,6 +16,9 @@ export const META: Record<WidgetType, WidgetMeta> = {
   week: { name: 'This week’s weather', about: 'High, low and rain for seven days', icon: 'ri-sun-line', single: true, w: 4, h: 10, minW: 3, minH: 4 },
   tasks: { name: 'Tasks', about: 'Today, this week and backlog', icon: 'ri-checkbox-circle-line', single: true, w: 4, h: 5, minW: 3, minH: 3 },
   groceries: { name: 'Groceries', about: 'The shopping list', icon: 'ri-shopping-basket-2-line', single: true, w: 4, h: 5, minW: 3, minH: 3 },
+  cards: { name: 'Card balance', about: 'What your credit cards add up to', icon: 'ri-bank-card-line', single: false, w: 3, h: 2, minW: 2, minH: 2, money: true },
+  spent: { name: 'Spent this month', about: 'Across the accounts you count', icon: 'ri-shopping-bag-3-line', single: false, w: 3, h: 2, minW: 2, minH: 2, money: true },
+  accounts: { name: 'Account balances', about: 'Each card and account', icon: 'ri-wallet-3-line', single: false, w: 4, h: 4, minW: 3, minH: 3, money: true },
 };
 export const TYPES = Object.keys(META) as WidgetType[];
 
@@ -51,7 +54,7 @@ export function cleanLayout(v: unknown): Widget[] | null {
 /** Puts a widget below everything else. Does nothing if only one is allowed and it is already there. */
 export function addWidget(l: Widget[], type: WidgetType, id: string): Widget[] {
   if (META[type].single && l.some(w => w.type === type)) return l;
-  return [...l, { ...at(type, 0, Math.max(0, ...l.map(w => w.y + w.h))), id }];
+  return [...l, { ...at(type, 0, Math.max(0, ...l.map(w => w.y + w.h))), id, ...(META[type].money ? { config: { masked: true } } : {}) }];
 }
 
 /** Top to bottom, then left to right: the order widgets stack in on a small screen. */

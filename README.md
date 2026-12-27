@@ -7,6 +7,7 @@ A household wall display and phone companion. The wall shows this week with the 
 - **Tasks and groceries.** A widget on the wall; tap the expand button for the full page: every task, who has it, and what was finished this week.
 - **Calendars.** Connect one or more Google accounts, show any of their calendars, and say whose each one is. Add events, or tap one to change or delete it; it is saved in Google Calendar, and changes made there show within a minute.
 - **Your layout.** Tap the layout button at the top of the wall to add, remove, move and resize widgets. Every wall shares the same arrangement.
+- **Money.** Connect banks and cards through Plaid and show the total card balance, what was spent this month, and account balances. Amounts stay hidden until tapped.
 - **Weather.** Now, the next 12 hours, and every day of the week (Open-Meteo, free, no key).
 - **Wall display.** Pairs with a 6-digit code (Google refuses sign-in inside an Android app, so the wall never needs a password). Android app, Chrome install, and screen-awake all supported.
 
@@ -32,6 +33,15 @@ The web app and the API both run on Vercel, the data in a Neon Postgres database
 4. Redeploy. `SESSION_SECRET` and `ENCRYPTION_KEY` are already set (the second encrypts Google tokens; never change it once calendars are connected).
 
 Then open the site on your phone, sign in with Google, and the Setup page walks you through the family, calendars and weather.
+
+## Banks and cards
+
+1. Create an account at [dashboard.plaid.com](https://dashboard.plaid.com/). Its free Trial plan uses real banks, for 10 bank logins in total; disconnecting one does not free its place. The sandbox has made-up banks to try first.
+2. In Plaid's dashboard, add `https://<your-vercel-domain>/connect-bank` to the **Allowed redirect URIs**.
+3. In the Vercel project add `PLAID_CLIENT_ID`, `PLAID_SECRET` and `PLAID_ENV` (`sandbox` or `production`; each has its own secret), then redeploy.
+4. On your phone or computer: **Setup → Connectors → Connect a bank or card**. Then add a money widget from the wall's layout button.
+
+Disconnect sandbox banks before switching `PLAID_ENV` to `production`. Homeboard checks each bank every three hours while someone is looking; banks themselves can lag by a day or so. Spending is this calendar month, less refunds, leaving out transfers (Zelle and cash withdrawals too) and card payments. It keeps amounts, dates and categories, never shop names.
 
 ## Put it on the wall
 

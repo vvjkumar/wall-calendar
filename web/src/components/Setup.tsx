@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from './People';
 import { PhotoEdit } from './PhotoEdit';
+import { ConnectorsSection } from './Connectors';
 import { api } from '../lib/api';
 import { go } from '../lib/router';
 import { photoToAvatar } from '../lib/image';
@@ -131,8 +132,9 @@ export function SetupPage({ theme, onTheme, compact }: { theme: ThemePref; onThe
           <p className="small muted">A Google email lets that person sign in on their own phone.</p>
         </section>
 
+        <div className="su-wide su-sec"><h2 className="h2">Connectors</h2><p className="muted">What Homeboard brings together on the wall.</p></div>
         <section className="card pad-lg su-card">
-          <div><span className="eyebrow">Calendars</span><h2 className="h3">Calendars on the wall</h2></div>
+          <div><span className="eyebrow">Google Calendar</span><h2 className="h3">Calendars on the wall</h2></div>
           {accounts.map(a => (
             <div key={a.id} className="su-acct">
               <div className="wl-line"><i className="ri-google-fill" aria-hidden="true" /><div className="grow"><b>{a.email}</b><small>{calendars.filter(c => c.accountId === a.id && c.enabled).length} showing &middot; {a.canWrite ? 'can add events' : 'read only'}{!a.canWrite && me.kind === 'person' && <> &middot; <a href="/auth/google?mode=calendar">Allow adding events</a></>}</small></div>
@@ -159,6 +161,9 @@ export function SetupPage({ theme, onTheme, compact }: { theme: ThemePref; onThe
           {me.kind === 'display' && <p className="small muted">Connect calendars from a phone or computer signed in with Google.</p>}
         </section>
 
+        <ConnectorsSection />
+
+        <div className="su-wide su-sec"><h2 className="h2">This home</h2></div>
         <section className="card pad-lg su-card">
           <div><span className="eyebrow">Weather</span><h2 className="h3">Where are you?</h2></div>
           <div className="wl-line"><i className="ri-map-pin-line" aria-hidden="true" /><div className="grow"><b>{settings.place?.name ?? 'No city yet'}</b><small>{settings.place ? 'Forecast for this place' : 'Search below'}</small></div><button className="btn secondary sm" type="button" onClick={here}>Use my location</button></div>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './lib/api';
 import { buildWeather, type Wx } from './lib/weather';
 import { dateKey } from './lib/dates';
-import type { AppState, CalEvent } from './lib/types';
+import type { AppState, CalEvent, Money } from './lib/types';
 
 export function useInterval(fn: () => void, ms: number) {
   const ref = useRef(fn); ref.current = fn;
@@ -37,6 +37,19 @@ export function useWeather(enabled: boolean, version: string) {
   useEffect(() => { load(); }, [load]);
   useInterval(load, 10 * 60_000);
   return wx;
+}
+
+/** Card and spending totals. A bank that was only just connected is looked at again every minute. */
+export function useMoney(enabled: boolean) {
+  const [money, setMoney] = useState<Money | null>(null);
+  const [stale, setStale] = useState(false);
+  const reload = useCallback(async () => {
+    if (!enabled) return;
+    try { setMoney(await api.get<Money>(`/api/money?today=${dateKey(new Date())}`)); setStale(false); } catch { setStale(true); }
+  }, [enabled]);
+  useEffect(() => { reload(); }, [reload]);
+  useInterval(reload, money && !stale && !money.banks.some(b => b.status === 'pending') ? 10 * 60_000 : 60_000);
+  return { money, stale, reload };
 }
 
 /** Events between two dates. Changes made in Google Calendar show within a minute, or as soon as the page is looked at again. */

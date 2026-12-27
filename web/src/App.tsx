@@ -8,6 +8,7 @@ import Wall from './Wall';
 import Phone from './Phone';
 import { Login } from './components/Login';
 import { ListsPage } from './components/ListsPage';
+import { ConnectBank } from './components/ConnectBank';
 import { SetupPage, type ThemePref } from './components/Setup';
 
 function applyTheme(pref: ThemePref) {
@@ -47,8 +48,9 @@ function Shell({ phone, theme, setTheme }: { phone: boolean; theme: ThemePref; s
   // A wall display that was left on another page comes back home after two quiet minutes.
   const [seen, setSeen] = useState(Date.now());
   useEffect(() => { const f = () => setSeen(Date.now()); addEventListener('pointerdown', f); return () => removeEventListener('pointerdown', f); }, []);
-  useInterval(() => { if (!phone && route !== '/' && Date.now() - seen > 120_000) go('/'); }, 15_000);
+  useInterval(() => { if (!phone && route !== '/' && route !== '/connect-bank' && Date.now() - seen > 120_000) go('/'); }, 15_000);
 
+  if (route === '/connect-bank') return <ConnectBank />;
   if (route === '/setup') return <SetupPage theme={theme} onTheme={setTheme} compact={phone} />;
   if (phone) return <Phone theme={theme} onTheme={setTheme} />;
   if (route === '/lists') return <ListsPage compact={false} />;
