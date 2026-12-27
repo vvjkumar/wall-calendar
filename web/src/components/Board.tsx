@@ -4,6 +4,7 @@ import 'react-grid-layout/css/styles.css';
 import { COLS, META, readingOrder, ROWS, type Widget, type WidgetConfig } from '../lib/widgets';
 import { holdCompactor } from '../lib/hold';
 import { useMedia } from '../lib/router';
+import { useWall } from '../widgets/context';
 import { RENDER } from '../widgets/registry';
 
 interface Props { layout: Widget[]; editing: boolean; onMove: (l: Layout) => void; onRemove: (id: string) => void; onConfig: (id: string, c: WidgetConfig) => void; onAdd: () => void }
@@ -25,6 +26,7 @@ function useSize() {
 export function Board({ layout, editing, onMove, onRemove, onConfig, onAdd }: Props) {
   const stacked = useMedia('(max-width: 1100px)');
   const { ref, size } = useSize();
+  const cars = useWall().cars.cars?.cars ?? [];
   const held = useRef<string | null>(null), compactor = useMemo(() => holdCompactor(held), []);
   const cell = (w: Widget) => { const Body = RENDER[w.type]; return <Body widget={w} />; };
 
@@ -53,6 +55,7 @@ export function Board({ layout, editing, onMove, onRemove, onConfig, onAdd }: Pr
               {editing && <div className="wl-cover">
                 <button className="wl-x" type="button" aria-label={`Remove ${META[w.type].name}`} onClick={() => onRemove(w.id)}><i className="ri-close-line" aria-hidden="true" /></button>
                 {META[w.type].money && <label className="wl-cfg"><span className="switch"><input type="checkbox" checked={w.config?.masked !== false} onChange={e => onConfig(w.id, { masked: e.target.checked })} /><span className="track" /></span>Hide until tapped</label>}
+                {w.type === 'car' && cars.length > 1 && <label className="wl-cfg">Car<select className="su-select" value={w.config?.carId ?? ''} onChange={e => onConfig(w.id, { carId: e.target.value })}><option value="">Choose</option>{cars.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
               </div>}
             </div>
           ))}

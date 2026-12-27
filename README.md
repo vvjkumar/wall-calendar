@@ -8,6 +8,7 @@ A household wall display and phone companion. The wall shows this week with the 
 - **Calendars.** Connect one or more Google accounts, show any of their calendars, and say whose each one is. Add events, or tap one to change or delete it; it is saved in Google Calendar, and changes made there show within a minute.
 - **Your layout.** Tap the layout button at the top of the wall to add, remove, move and resize widgets. Every wall shares the same arrangement.
 - **Money.** Connect banks and cards through Plaid and show the total card balance, what was spent this month, and account balances. Amounts stay hidden until tapped.
+- **Tesla.** The car's battery, range and charging, from a [TeslaMate](teslamate/README.md) you run at home.
 - **Weather.** Now, the next 12 hours, and every day of the week (Open-Meteo, free, no key).
 - **Wall display.** Pairs with a 6-digit code (Google refuses sign-in inside an Android app, so the wall never needs a password). Android app, Chrome install, and screen-awake all supported.
 
@@ -61,9 +62,10 @@ Open the site in **Safari → Share → Add to Home Screen**. It then runs full 
 
 - `api/index.ts`, `server/`: the Express API (one Vercel Function), Postgres, Google, sign-in and pairing.
 - `web/`: the React app on the vdesign kit: wall, lists page, setup, phone.
+- `teslamate/`: TeslaMate and the helper that sends the car's battery here, for a computer at home.
 - `android/`, `shell/`: the Capacitor Android shell.
 - `vdesign/`: the design options and brief this was built from.
 
 ## Not built yet
 
-Tesla charging and Powerwall; reminders; the lock-screen/screen-saver mode on the tablet.
+Powerwall; reminders; the lock-screen/screen-saver mode on the tablet.

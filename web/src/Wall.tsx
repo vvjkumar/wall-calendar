@@ -2,7 +2,7 @@ import { useMemo, useReducer, useRef, useState, useEffect } from 'react';
 import { addDays, fmtLong, fmtTime, isoWeek, monthGrid } from './lib/dates';
 import { groupByDay } from './lib/events';
 import { go } from './lib/router';
-import { useEvents, useInterval, useMoney, useNow, useWeather } from './hooks';
+import { useCars, useEvents, useInterval, useMoney, useNow, useWeather } from './hooks';
 import { useData } from './data';
 import type { Jump } from './components/Agenda';
 import { Board } from './components/Board';
@@ -63,7 +63,8 @@ export default function Wall() {
   const { place, units } = state.settings;
   const wx = useWeather(!!place, `${place?.lat},${place?.lon},${units}`);
   const money = useMoney(layout.some(w => META[w.type].money));
-  const ctx: WallCtx = { money, now, today, selected, view, jump, counts: dayCounts, wx, calKey, pick, follow, navMonth };
+  const cars = useCars(layout.some(w => w.type === 'car'));
+  const ctx: WallCtx = { money, cars, now, today, selected, view, jump, counts: dayCounts, wx, calKey, pick, follow, navMonth };
 
   return (
     <div className="app">

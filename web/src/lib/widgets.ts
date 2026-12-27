@@ -1,5 +1,5 @@
 // The wall's layout: which widgets are on it, where, and how big. Shared by the server (which checks it) and the wall (which draws it).
-export type WidgetType = 'weather' | 'calendar' | 'agenda' | 'week' | 'tasks' | 'groceries' | 'cards' | 'spent' | 'accounts';
+export type WidgetType = 'weather' | 'calendar' | 'agenda' | 'week' | 'tasks' | 'groceries' | 'cards' | 'spent' | 'accounts' | 'car';
 /** `masked`: amounts show as dots until tapped. `carId`: which car a car widget is about. */
 export interface WidgetConfig { masked?: boolean; carId?: string }
 export interface Widget { id: string; type: WidgetType; x: number; y: number; w: number; h: number; config?: WidgetConfig }
@@ -19,6 +19,7 @@ export const META: Record<WidgetType, WidgetMeta> = {
   cards: { name: 'Card balance', about: 'What your credit cards add up to', icon: 'ri-bank-card-line', single: false, w: 3, h: 2, minW: 2, minH: 2, money: true },
   spent: { name: 'Spent this month', about: 'Across the accounts you count', icon: 'ri-shopping-bag-3-line', single: false, w: 3, h: 2, minW: 2, minH: 2, money: true },
   accounts: { name: 'Account balances', about: 'Each card and account', icon: 'ri-wallet-3-line', single: false, w: 4, h: 4, minW: 3, minH: 3, money: true },
+  car: { name: 'Car battery', about: 'Your Tesla’s charge and range', icon: 'ri-car-line', single: false, w: 3, h: 3, minW: 2, minH: 2 },
 };
 export const TYPES = Object.keys(META) as WidgetType[];
 
