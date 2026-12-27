@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { query, ready, getSetting, setSetting } from './db.js';
 import { randomCode, randomToken, sign, uid, verify, type Session } from './secure.js';
 import * as google from './google.js';
+import * as plaid from './plaid.js';
 import { demoEvents, seedDemo } from './demo.js';
 import { FREQS, monthDayOf, nextAfter, onMonthDay, onWeekdays, repeatFrom, skips, weekdayOf } from '../web/src/lib/repeat.js';
 import type { Repeat } from '../web/src/lib/types.js';
@@ -296,6 +297,17 @@ app.get('/api/events', wrap(async (req, res) => {
   }
   res.json(await google.listEvents(from, to));
 }));
+
+/* ───────── Banks and cards (Plaid). Only a signed-in person connects or changes them; a wall display never can. ───────── */
+const bank = (fn: (req: Request) => Promise<unknown>) => [needUser, wrap(async (req, res) => {
+  if (!plaid.configured()) return void res.status(501).json({ error: 'Plaid is not set up on the server yet. See the README.' });
+  try { res.json((await fn(req)) ?? { ok: true }); } catch (e: any) { res.status(e.status || 502).json({ error: e.message || 'Plaid could not do that.' }); }
+})];
+app.post('/api/plaid/link', bank(async req => ({ token: await plaid.linkToken(req.auth!.id, text(req.body.itemId, 60) || undefined) })));
+app.post('/api/plaid/connect', bank(async req => ({ id: await plaid.connect(text(req.body.publicToken, 300), { id: text(req.body.institution?.id, 60), name: text(req.body.institution?.name, 80) }) })));
+app.post('/api/plaid/items/:id/sync', bank(req => plaid.syncItem(req.params.id)));
+app.delete('/api/plaid/items/:id', bank(req => plaid.disconnect(req.params.id)));
+app.patch('/api/plaid/accounts/:id', bank(async req => { if (typeof req.body.counted === 'boolean') await query('update plaid_accounts set counted = $2 where id = $1', [req.params.id, req.body.counted]); }));
 
 /* ───────── Weather (Open-Meteo: free, no key) ───────── */
 const wxCache = new Map<string, { at: number; data: unknown }>();
