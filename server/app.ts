@@ -8,6 +8,7 @@ import * as google from './google.js';
 import { demoEvents, seedDemo } from './demo.js';
 import { FREQS, monthDayOf, nextAfter, onMonthDay, onWeekdays, repeatFrom, skips, weekdayOf } from '../web/src/lib/repeat.js';
 import type { Repeat } from '../web/src/lib/types.js';
+import { cleanLayout } from '../web/src/lib/widgets.js';
 
 const DEMO = process.env.DEMO === '1';
 const COOKIE = 'hb_session', STATE = 'hb_state';
@@ -158,7 +159,7 @@ async function syncRoutine(taskId: string) {
 }
 async function loadState(today?: string) {
   if (isDay(today)) await spawnRoutines(today);
-  const [people, tasks, groceries, calendars, accounts, place, units] = await Promise.all([
+  const [people, tasks, groceries, calendars, accounts, place, units, layout] = await Promise.all([
     query('select id, name, role, tone, avatar, email from people order by sort, created_at'),
     query(`select t.*, rt.freq, rt.days as rdays, rt.anchor, coalesce(array_agg(tp.person_id) filter (where tp.person_id is not null), '{}') as assignees
            from tasks t left join task_people tp on tp.task_id = t.id left join routines rt on rt.id = t.routine_id
@@ -168,13 +169,13 @@ async function loadState(today?: string) {
            where not g.done or g.done_at > now() - interval '21 days' group by g.id order by g.created_at`),
     query('select c.id, c.account_id, c.name, c.color, c.person_id, c.enabled, c.role, a.can_write from calendars c join google_accounts a on a.id = c.account_id order by c.name'),
     query('select id, email, can_write from google_accounts order by created_at'),
-    getSetting('place', null), getSetting('units', 'f'),
+    getSetting('place', null), getSetting('units', 'f'), getSetting<unknown>('layout', null),
   ]);
   return {
     people: people.map(p => ({ id: p.id, name: p.name, role: p.role, tone: p.tone, avatar: p.avatar, email: p.email })),
     tasks: tasks.map(mapItem), groceries: groceries.map(mapItem),
     calendars: calendars.map(c => ({ id: c.id, accountId: c.account_id, name: c.name, color: c.color, personId: c.person_id, enabled: c.enabled, canAdd: !!c.can_write && ['owner', 'writer'].includes(c.role) })),
-    accounts: accounts.map(a => ({ id: a.id, email: a.email, canWrite: !!a.can_write })), settings: { place, units }, google: { configured: google.configured() }, demo: DEMO,
+    accounts: accounts.map(a => ({ id: a.id, email: a.email, canWrite: !!a.can_write })), settings: { place, units, layout: cleanLayout(layout) }, google: { configured: google.configured() }, demo: DEMO,
   };
 }
 app.get('/api/state', wrap(async (req, res) => res.json(await loadState(typeof req.query.today === 'string' ? req.query.today : undefined))));
@@ -240,6 +241,11 @@ listRoutes('groceries', 'groceries', 'grocery_people', 'grocery_id', 'name');
 /* ───────── Settings and calendars ───────── */
 app.put('/api/settings', wrap(async (req, res) => {
   const b = req.body || {};
+  if (b.layout !== undefined) {
+    const layout = cleanLayout(b.layout); // null puts the standard layout back
+    if (!layout && b.layout !== null) return void res.status(400).json({ error: 'That layout is not valid.' });
+    await setSetting('layout', layout);
+  }
   if (b.units === 'f' || b.units === 'c') await setSetting('units', b.units);
   if (b.place && Number.isFinite(b.place.lat) && Number.isFinite(b.place.lon)) await setSetting('place', { name: text(b.place.name, 120) || 'Home', lat: Number(b.place.lat), lon: Number(b.place.lon) });
   res.json({ ok: true });
