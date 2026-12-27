@@ -5,9 +5,10 @@ import crypto from 'node:crypto';
 import { query, ready, getSetting, setSetting } from './db.js';
 import { randomCode, randomToken, sign, uid, verify, type Session } from './secure.js';
 import * as google from './google.js';
+import * as cars from './cars.js';
 import * as plaid from './plaid.js';
 import { money } from './money.js';
-import { demoEvents, demoMoney, seedDemo } from './demo.js';
+import { demoEvents, demoCars, demoMoney, seedDemo } from './demo.js';
 import { FREQS, monthDayOf, nextAfter, onMonthDay, onWeekdays, repeatFrom, skips, weekdayOf } from '../web/src/lib/repeat.js';
 import type { Repeat } from '../web/src/lib/types.js';
 import { cleanLayout } from '../web/src/lib/widgets.js';
@@ -115,6 +116,13 @@ app.post('/api/pair/approve', needUser, wrap(async (req, res) => {
 }));
 app.get('/api/devices', needUser, wrap(async (_req, res) => res.json(await query('select id, name, created_at, last_seen from devices order by created_at'))));
 app.delete('/api/devices/:id', needUser, wrap(async (req, res) => { await query('delete from devices where id = $1', [req.params.id]); res.json({ ok: true }); }));
+
+/* The helper beside TeslaMate reports here with its own token, not a sign-in. */
+app.post('/api/cars/readings', wrap(async (req, res) => {
+  if (!(await cars.tokenOk(req.headers.authorization))) return void res.status(401).json({ error: 'That car token is not valid.' });
+  if (!(await cars.store(req.body?.cars))) return void res.status(400).json({ error: 'Those readings do not look right.' });
+  res.json({ ok: true });
+}));
 
 /* Everything below needs a signed-in person or a paired display. */
 app.use('/api', needAuth);
@@ -314,6 +322,11 @@ app.get('/api/money', wrap(async (req, res) => {
   if (!isDay(today)) return void res.status(400).json({ error: 'today required' });
   res.json(DEMO && !(await query('select 1 from plaid_items limit 1')).length ? demoMoney(today) : await money(today));
 }));
+
+/* ───────── Cars ───────── */
+app.get('/api/cars', wrap(async (_req, res) => { const c = await cars.list(); res.json(DEMO && !c.cars.length ? demoCars() : c); }));
+app.post('/api/cars/token', needUser, wrap(async (_req, res) => res.json({ token: await cars.newToken() })));
+app.delete('/api/cars/token', needUser, wrap(async (_req, res) => { await cars.disconnect(); res.json({ ok: true }); }));
 
 /* ───────── Weather (Open-Meteo: free, no key) ───────── */
 const wxCache = new Map<string, { at: number; data: unknown }>();

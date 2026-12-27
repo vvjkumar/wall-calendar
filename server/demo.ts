@@ -1,7 +1,7 @@
 // Demo mode (DEMO=1): a made-up family and a repeating week, so every week on the wall has something on it.
 import { query, ready } from './db.js';
 import { uid } from './secure.js';
-import type { Money } from '../web/src/lib/types.js';
+import type { Cars, Money } from '../web/src/lib/types.js';
 
 export type Who = 0 | 1 | 2 | null; // index into the demo family; null is everyone
 
@@ -61,3 +61,5 @@ export function demoMoney(today: string): Money {
     accounts: [account('d1', 'demo-2', 'Travel card', '4417', 'credit', 1846.23), account('d2', 'demo-1', 'Everyday card', '0932', 'credit', 505.45), account('d3', 'demo-1', 'Joint checking', '7710', 'depository', 6420.11)],
   };
 }
+
+export const demoCars = (): Cars => ({ connected: true, cars: [{ id: '1', name: 'Blue Thunder', battery: 72, rangeKm: 380, charging: 'Charging', state: 'charging', pluggedIn: true, reportedAt: new Date(Date.now() - 2 * 60e3).toISOString(), receivedAt: new Date().toISOString() }] });

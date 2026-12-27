@@ -23,3 +23,7 @@ export interface MoneyAccount { id: string; bankId: string; name: string; mask: 
 /** pending: transactions are still on their way. login: the bank wants its sign-in again. */
 export interface Bank { id: string; name: string; status: 'pending' | 'ok' | 'login' | 'error'; syncedAt: string | null }
 export interface Money { configured: boolean; banks: Bank[]; accounts: MoneyAccount[]; cards: Amount[]; spent: Amount[]; spentReady: boolean; month: string; asOf: string | null }
+
+/** `reportedAt`: when the car itself last said something new. `receivedAt`: when home last got in touch, which happens even while the car sleeps. */
+export interface Car { id: string; name: string; battery: number | null; rangeKm: number | null; charging: string | null; state: string | null; pluggedIn: boolean | null; reportedAt: string | null; receivedAt: string }
+export interface Cars { connected: boolean; cars: Car[] }

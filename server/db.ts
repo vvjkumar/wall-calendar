@@ -96,6 +96,10 @@ create table if not exists plaid_transactions (
   currency text, category text, detail text
 );
 create index if not exists plaid_transactions_date on plaid_transactions (date);
+create table if not exists car_tokens (id text primary key, hash text unique not null, created_at timestamptz not null default now(), last_used timestamptz);
+create table if not exists cars (
+  id text primary key, name text, battery int, range_km double precision, charging text, state text, plugged_in boolean, reported_at timestamptz, received_at timestamptz not null
+);
 create table if not exists pairings (
   code text primary key, secret text not null, device_id text, name text, approved boolean not null default false, expires_at timestamptz not null
 );
