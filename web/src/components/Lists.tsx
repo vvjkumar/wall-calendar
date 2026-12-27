@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AvatarStack } from './People';
 import { EditItem } from './QuickAdd';
 import { useData } from '../data';
@@ -11,26 +11,39 @@ const TAGS: Record<Tag, string> = { today: 'Today', week: 'This week', backlog: 
 const ORDER: Tag[] = ['today', 'week', 'backlog'];
 const MOVES: Record<Tag, Tag> = { today: 'week', week: 'today', backlog: 'today' };
 
-/** The wall's right-hand column: one tall widget, with Tasks and Groceries to tab between. */
-export function Lists() {
-  const { state } = useData();
-  const [panel, setPanel] = useState<'tasks' | 'groceries'>('tasks');
-  const [edit, setEdit] = useState<Item | null>(null);
-  const todayOpen = state.tasks.filter(t => t.tag === 'today' && !t.done).length;
+function ListCard({ tab, title, icon, count, children }: { tab: 'tasks' | 'groceries'; title: string; icon: string; count: number; children: ReactNode }) {
   return (
-    <div className="wl-stack wl-lists">
-      <section className="card wl-card wl-listcard" aria-label="Tasks and groceries">
-        <div className="wl-h">
-          <div className="wl-pill2" role="tablist" aria-label="List">
-            <button className="chip" type="button" role="tab" aria-selected={panel === 'tasks'} aria-pressed={panel === 'tasks'} onClick={() => setPanel('tasks')}><i className="ri-checkbox-circle-line" aria-hidden="true" />Tasks <b>{todayOpen}</b></button>
-            <button className="chip" type="button" role="tab" aria-selected={panel === 'groceries'} aria-pressed={panel === 'groceries'} onClick={() => setPanel('groceries')}><i className="ri-shopping-basket-2-line" aria-hidden="true" />Groceries</button>
-          </div>
-          <button className="icon-btn" type="button" aria-label="Open the full list" onClick={() => go(`/lists?tab=${panel}`)}><i className="ri-expand-diagonal-line" aria-hidden="true" /></button>
-        </div>
-        {panel === 'tasks' ? <TasksBody onEdit={setEdit} /> : <GroceriesBody onEdit={setEdit} />}
-        <EditItem item={edit} kind={panel === 'tasks' ? 'task' : 'grocery'} onClose={() => setEdit(null)} />
-      </section>
-    </div>
+    <section className="card wl-card wl-listcard" aria-label={title}>
+      <div className="wl-h">
+        <h2 className="h3 wl-lt"><i className={icon} aria-hidden="true" />{title} <b>{count}</b></h2>
+        <button className="icon-btn" type="button" aria-label={`Open the full list: ${title}`} onClick={() => go(`/lists?tab=${tab}`)}><i className="ri-expand-diagonal-line" aria-hidden="true" /></button>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Tasks for today, this week and the backlog. The number is what is left for today. */
+export function TasksWidget() {
+  const { state } = useData();
+  const [edit, setEdit] = useState<Item | null>(null);
+  return (
+    <ListCard tab="tasks" title="Tasks" icon="ri-checkbox-circle-line" count={state.tasks.filter(t => t.tag === 'today' && !t.done).length}>
+      <TasksBody onEdit={setEdit} />
+      <EditItem item={edit} kind="task" onClose={() => setEdit(null)} />
+    </ListCard>
+  );
+}
+
+/** The shopping list. The number is what is left to get. */
+export function GroceriesWidget() {
+  const { state } = useData();
+  const [edit, setEdit] = useState<Item | null>(null);
+  return (
+    <ListCard tab="groceries" title="Groceries" icon="ri-shopping-basket-2-line" count={state.groceries.filter(g => !g.done).length}>
+      <GroceriesBody onEdit={setEdit} />
+      <EditItem item={edit} kind="grocery" onClose={() => setEdit(null)} />
+    </ListCard>
   );
 }
 

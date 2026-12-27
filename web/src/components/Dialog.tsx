@@ -1,7 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 interface Props { open: boolean; title: string; sub?: string; wide?: boolean; onClose: () => void; children: ReactNode; foot?: ReactNode }
 
+/** Drawn at the end of the page: inside a widget, the grid's transform would trap it in the widget's box. */
 export function Dialog({ open, title, sub, wide, onClose, children, foot }: Props) {
   useEffect(() => {
     if (!open) return;
@@ -9,7 +11,7 @@ export function Dialog({ open, title, sub, wide, onClose, children, foot }: Prop
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  return createPortal(
     <>
       <div className="scrim" style={{ opacity: 1 }} onClick={onClose} />
       <div className={`dialog${wide ? ' wide' : ''}`} data-open role="dialog" aria-modal="true" aria-label={title}>
@@ -20,7 +22,7 @@ export function Dialog({ open, title, sub, wide, onClose, children, foot }: Prop
         {children}
         {foot && <div className="dialog-foot">{foot}</div>}
       </div>
-    </>
+    </>, document.body,
   );
 }
 

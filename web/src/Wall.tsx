@@ -4,16 +4,15 @@ import { groupByDay } from './lib/events';
 import { go } from './lib/router';
 import { useEvents, useInterval, useNow, useWeather } from './hooks';
 import { useData } from './data';
-import { Banner } from './components/Banner';
-import { Calendar } from './components/Calendar';
-import { Agenda, type Jump } from './components/Agenda';
-import { WeekWeather } from './components/WeekWeather';
-import { Lists } from './components/Lists';
+import type { Jump } from './components/Agenda';
+import { Board } from './components/Board';
 import { QuickAdd } from './components/QuickAdd';
+import { DEFAULT_LAYOUT } from './lib/widgets';
+import { WallContext, type WallCtx } from './widgets/context';
 
 const IDLE_MS = 2 * 60_000; // after two quiet minutes the wall returns to today
 
-/** The wall display: weather banner on top; the calendar over an endless list of events; the week's weather; tasks and groceries. */
+/** The wall display: the date and time over a board of widgets. */
 export default function Wall() {
   const now = useNow();
   const { state, offline, eventsRev } = useData();
@@ -46,7 +45,7 @@ export default function Wall() {
 
   const { place, units } = state.settings;
   const wx = useWeather(!!place, `${place?.lat},${place?.lon},${units}`);
-  const hasCalendar = state.accounts.length > 0 || state.demo;
+  const ctx: WallCtx = { now, today, selected, view, jump, counts: dayCounts, wx, calKey, pick, follow, navMonth };
 
   return (
     <div className="app">
@@ -59,17 +58,9 @@ export default function Wall() {
         </div>
       </header>
 
-      <main className="wl-board wl-cols3">
-        <Banner wx={wx} units={units} hasPlace={!!place} onSetup={() => go('/setup')} />
-        <div className="wl-stack wl-left">
-          <Calendar view={view} today={today} selected={selected} counts={dayCounts} onPick={pick} onNav={navMonth} onToday={() => pick(today)} />
-          <Agenda today={today} jump={jump} onVisible={follow} days={wx?.days ?? {}} version={calKey} hasCalendar={hasCalendar} onSetup={() => go('/setup')} />
-        </div>
-        <div className="wl-stack wl-mid">
-          <WeekWeather wx={wx} today={today} hasPlace={!!place} onSetup={() => go('/setup')} />
-        </div>
-        <Lists />
-      </main>
+      <WallContext.Provider value={ctx}>
+        <Board layout={state.settings.layout ?? DEFAULT_LAYOUT} editing={false} onChange={() => {}} onRemove={() => {}} />
+      </WallContext.Provider>
 
       <QuickAdd open={quick} onClose={() => setQuick(false)} date={selected} />
     </div>

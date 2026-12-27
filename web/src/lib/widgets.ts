@@ -14,13 +14,13 @@ export const META: Record<WidgetType, WidgetMeta> = {
   calendar: { name: 'Calendar', about: 'The month; tap a day to jump to it', icon: 'ri-calendar-line', single: true, w: 4, h: 5, minW: 3, minH: 4 },
   agenda: { name: 'Coming up', about: 'Every event, one day after another', icon: 'ri-calendar-event-line', single: true, w: 4, h: 5, minW: 3, minH: 3 },
   week: { name: 'This week’s weather', about: 'High, low and rain for seven days', icon: 'ri-sun-line', single: true, w: 4, h: 10, minW: 3, minH: 4 },
-  tasks: { name: 'Tasks', about: 'Today, this week and backlog', icon: 'ri-checkbox-circle-line', single: true, w: 4, h: 6, minW: 3, minH: 3 },
-  groceries: { name: 'Groceries', about: 'The shopping list', icon: 'ri-shopping-basket-2-line', single: true, w: 4, h: 4, minW: 3, minH: 3 },
+  tasks: { name: 'Tasks', about: 'Today, this week and backlog', icon: 'ri-checkbox-circle-line', single: true, w: 4, h: 5, minW: 3, minH: 3 },
+  groceries: { name: 'Groceries', about: 'The shopping list', icon: 'ri-shopping-basket-2-line', single: true, w: 4, h: 5, minW: 3, minH: 3 },
 };
 export const TYPES = Object.keys(META) as WidgetType[];
 
 const at = (type: WidgetType, x: number, y: number): Widget => ({ id: type, type, x, y, w: META[type].w, h: META[type].h });
-export const DEFAULT_LAYOUT: Widget[] = [at('weather', 0, 0), at('calendar', 0, 2), at('agenda', 0, 7), at('week', 4, 2), at('tasks', 8, 2), at('groceries', 8, 8)];
+export const DEFAULT_LAYOUT: Widget[] = [at('weather', 0, 0), at('calendar', 0, 2), at('agenda', 0, 7), at('week', 4, 2), at('tasks', 8, 2), at('groceries', 8, 7)];
 
 const whole = (v: unknown, fallback: number, min: number, max: number) =>
   Math.min(max, Math.max(min, typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : fallback));
