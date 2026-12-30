@@ -42,7 +42,18 @@ services:
       - MQTT_HOST=mosquitto
     depends_on: [mosquitto]
 
+  powerwall: # optional: the home battery, read through your Tesla account. Idle until set up.
+    build: ./powerwall
+    restart: always
+    environment:
+      - HOMEBOARD_URL=${HOMEBOARD_URL:?set it in .env}
+      - HOMEBOARD_TOKEN=${HOMEBOARD_TOKEN:?set it in .env}
+      - PW_EMAIL=${PW_EMAIL:-}
+    volumes:
+      - powerwall-auth:/auth
+
 volumes:
+  powerwall-auth:
   teslamate-db:
   mosquitto-conf:
   mosquitto-data:

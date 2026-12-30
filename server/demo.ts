@@ -1,7 +1,7 @@
 // Demo mode (DEMO=1): a made-up family and a repeating week, so every week on the wall has something on it.
 import { query, ready } from './db.js';
 import { uid } from './secure.js';
-import type { Cars, Money } from '../web/src/lib/types.js';
+import type { Cars, Energy, Money } from '../web/src/lib/types.js';
 
 export type Who = 0 | 1 | 2 | null; // index into the demo family; null is everyone
 
@@ -63,3 +63,5 @@ export function demoMoney(today: string): Money {
 }
 
 export const demoCars = (): Cars => ({ connected: true, cars: [{ id: '1', name: 'Blue Thunder', battery: 72, rangeKm: 380, charging: 'Charging', state: 'charging', pluggedIn: true, reportedAt: new Date(Date.now() - 2 * 60e3).toISOString(), receivedAt: new Date().toISOString() }] });
+
+export const demoEnergy = (): Energy => ({ connected: true, home: { battery: 84, batteryW: -2100, solarW: 4300, homeW: 1400, gridW: -800, receivedAt: new Date().toISOString() } });

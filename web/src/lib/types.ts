@@ -27,3 +27,7 @@ export interface Money { configured: boolean; banks: Bank[]; accounts: MoneyAcco
 /** `reportedAt`: when the car itself last said something new. `receivedAt`: when home last got in touch, which happens even while the car sleeps. */
 export interface Car { id: string; name: string; battery: number | null; rangeKm: number | null; charging: string | null; state: string | null; pluggedIn: boolean | null; reportedAt: string | null; receivedAt: string }
 export interface Cars { connected: boolean; cars: Car[] }
+
+/** Watts as Tesla counts them: `batteryW` is positive when the battery is giving power, `gridW` when power is coming in. */
+export interface HomeEnergy { battery: number; batteryW: number | null; solarW: number | null; homeW: number | null; gridW: number | null; receivedAt: string }
+export interface Energy { connected: boolean; home: HomeEnergy | null }

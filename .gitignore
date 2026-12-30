@@ -8,3 +8,4 @@ data-demo/
 *.log
 apk/
 teslamate/.env
+__pycache__/

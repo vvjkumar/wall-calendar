@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useData } from '../data';
-import { useCars, useMoney } from '../hooks';
+import { useCars, useEnergy, useMoney } from '../hooks';
 import { api } from '../lib/api';
 import { amounts, whenText } from '../lib/money';
 import { openPlaid } from '../lib/plaidLink';
@@ -66,6 +66,7 @@ function Banks() {
 function Tesla() {
   const { me, toast } = useData();
   const { cars, reload } = useCars(true);
+  const { energy } = useEnergy(true);
   const [token, setToken] = useState('');
   const person = me.kind === 'person' && !me.demo;
   const lines = `HOMEBOARD_URL=${location.origin}\nHOMEBOARD_TOKEN=${token}`;
@@ -84,6 +85,7 @@ function Tesla() {
     <section className="card pad-lg su-card" id="tesla">
       <div><span className="eyebrow">TeslaMate</span><h2 className="h3">Tesla</h2></div>
       {cars?.cars.map(c => <div className="wl-line" key={c.id}><i className="ri-car-line" aria-hidden="true" /><div className="grow"><b>{c.name}</b><small>{c.battery === null ? 'Battery unknown' : `${c.battery}%`} &middot; home last in touch {whenText(c.receivedAt, new Date())}</small></div></div>)}
+      {energy?.home && <div className="wl-line"><i className="ri-battery-2-charge-line" aria-hidden="true" /><div className="grow"><b>Home battery</b><small>{Math.round(energy.home.battery)}% &middot; home last in touch {whenText(energy.home.receivedAt, new Date())}</small></div></div>}
       {!cars?.cars.length && <p className="muted">{cars?.connected ? 'Waiting for the first reading from TeslaMate.' : 'Show the car’s battery on the wall. TeslaMate runs on a computer at home, and a small helper beside it sends the battery level here.'}</p>}
       {token && (
         <div className="su-token">

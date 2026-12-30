@@ -12,7 +12,7 @@ export async function newToken(): Promise<string> {
   await tx(async q => { await q('delete from car_tokens'); await q('insert into car_tokens (id, hash) values ($1, $2)', [uid(), hash(token)]); });
   return token;
 }
-export const disconnect = () => tx(async q => { await q('delete from car_tokens'); await q('delete from cars'); });
+export const disconnect = () => tx(async q => { await q('delete from car_tokens'); await q('delete from cars'); await q('delete from energy'); });
 export async function tokenOk(header: string | undefined): Promise<boolean> {
   const token = /^Bearer (\S{1,200})$/.exec(header || '')?.[1];
   return !!token && (await query('update car_tokens set last_used = now() where hash = $1 returning id', [hash(token)])).length > 0;

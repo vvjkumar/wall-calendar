@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './lib/api';
 import { buildWeather, type Wx } from './lib/weather';
 import { dateKey } from './lib/dates';
-import type { AppState, CalEvent, Cars, Money } from './lib/types';
+import type { AppState, CalEvent, Cars, Energy, Money } from './lib/types';
 
 export function useInterval(fn: () => void, ms: number) {
   const ref = useRef(fn); ref.current = fn;
@@ -62,6 +62,18 @@ export function useCars(enabled: boolean) {
   useEffect(() => { reload(); }, [reload]);
   useInterval(reload, 60_000);
   return { cars, stale, reload };
+}
+
+export function useEnergy(enabled: boolean) {
+  const [energy, setEnergy] = useState<Energy | null>(null);
+  const [stale, setStale] = useState(false);
+  const reload = useCallback(async () => {
+    if (!enabled) return;
+    try { setEnergy(await api.get<Energy>('/api/energy')); setStale(false); } catch { setStale(true); }
+  }, [enabled]);
+  useEffect(() => { reload(); }, [reload]);
+  useInterval(reload, 60_000);
+  return { energy, stale };
 }
 
 /** Events between two dates. Changes made in Google Calendar show within a minute, or as soon as the page is looked at again. */

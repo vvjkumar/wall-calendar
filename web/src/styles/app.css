@@ -427,3 +427,7 @@ button, a, label, input, .chip, .check { touch-action: manipulation; }
 .car-bar { flex: none; height: 10px; border-radius: 99px; background: var(--muted); overflow: hidden; margin-bottom: 4px; } .car-bar i { display: block; height: 100%; border-radius: 99px; background: var(--primary); }
 .wl-stacked .wl-cell-car { min-height: 190px; }
 .su-token { display: grid; gap: 10px; justify-items: start; padding: 14px; border-radius: var(--r-in); background: var(--muted); } .su-token p { margin: 0; } .su-token pre { margin: 0; max-width: 100%; overflow-x: auto; font: 400 13px/1.5 var(--font-mono); -webkit-user-select: text; user-select: text; }
+
+.pw-flows { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; } .pw-flows div { display: grid; min-width: 0; } .pw-flows dt { font: 400 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted-foreground); } .pw-flows dd { margin: 0; font: 700 14px var(--font-sans); white-space: nowrap; }
+@container (max-height: 190px) { .pw-flows { display: none; } }
+.wl-stacked .wl-cell-powerwall { min-height: 220px; }

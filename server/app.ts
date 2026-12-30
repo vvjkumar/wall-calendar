@@ -6,9 +6,10 @@ import { query, ready, tx, getSetting, setSetting } from './db.js';
 import { randomCode, randomToken, sign, uid, verify, type Session } from './secure.js';
 import * as google from './google.js';
 import * as cars from './cars.js';
+import * as energy from './energy.js';
 import * as plaid from './plaid.js';
 import { money } from './money.js';
-import { demoEvents, demoCars, demoMoney, seedDemo } from './demo.js';
+import { demoEvents, demoCars, demoEnergy, demoMoney, seedDemo } from './demo.js';
 import { endOfWeek, fallsOn, FREQS, monthDayOf, nextAfter, onMonthDay, onWeekdays, repeatFrom, skips, weekdayOf } from '../web/src/lib/repeat.js';
 import type { Repeat } from '../web/src/lib/types.js';
 import { cleanLayout } from '../web/src/lib/widgets.js';
@@ -121,6 +122,12 @@ app.delete('/api/devices/:id', needUser, wrap(async (req, res) => { await query(
 app.post('/api/cars/readings', wrap(async (req, res) => {
   if (!(await cars.tokenOk(req.headers.authorization))) return void res.status(401).json({ error: 'That car token is not valid.' });
   if (!(await cars.store(req.body?.cars))) return void res.status(400).json({ error: 'Those readings do not look right.' });
+  res.json({ ok: true });
+}));
+
+app.post('/api/energy/readings', wrap(async (req, res) => {
+  if (!(await cars.tokenOk(req.headers.authorization))) return void res.status(401).json({ error: 'That token is not valid.' });
+  if (!(await energy.store(req.body))) return void res.status(400).json({ error: 'Those readings do not look right.' });
   res.json({ ok: true });
 }));
 
@@ -362,7 +369,8 @@ app.get('/api/money', wrap(async (req, res) => {
   res.json(DEMO && !(await query('select 1 from plaid_items limit 1')).length ? demoMoney(today) : await money(today));
 }));
 
-/* ───────── Cars ───────── */
+/* ───────── Cars and the home battery ───────── */
+app.get('/api/energy', wrap(async (_req, res) => { const e = await energy.latest(); res.json(DEMO && !e.home ? demoEnergy() : e); }));
 app.get('/api/cars', wrap(async (_req, res) => { const c = await cars.list(); res.json(DEMO && !c.cars.length ? demoCars() : c); }));
 app.post('/api/cars/token', needUser, wrap(async (_req, res) => res.json({ token: await cars.newToken() })));
 app.delete('/api/cars/token', needUser, wrap(async (_req, res) => { await cars.disconnect(); res.json({ ok: true }); }));

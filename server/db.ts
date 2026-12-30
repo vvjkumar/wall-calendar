@@ -103,6 +103,9 @@ create table if not exists car_tokens (id text primary key, hash text unique not
 create table if not exists cars (
   id text primary key, name text, battery int, range_km double precision, charging text, state text, plugged_in boolean, reported_at timestamptz, received_at timestamptz not null
 );
+create table if not exists energy (
+  id text primary key, battery double precision not null, battery_w int, solar_w int, home_w int, grid_w int, received_at timestamptz not null
+);
 create table if not exists pairings (
   code text primary key, secret text not null, device_id text, name text, approved boolean not null default false, expires_at timestamptz not null
 );
