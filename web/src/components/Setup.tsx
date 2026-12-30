@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from './People';
 import { PhotoEdit } from './PhotoEdit';
-import { ConnectorsSection } from './Connectors';
+import { Banks, Tesla } from './Connectors';
 import { api } from '../lib/api';
 import { go } from '../lib/router';
 import { photoToAvatar } from '../lib/image';
@@ -133,35 +133,38 @@ export function SetupPage({ theme, onTheme, compact }: { theme: ThemePref; onThe
         </section>
 
         <div className="su-wide su-sec"><h2 className="h2">Connectors</h2><p className="muted">What Homeboard brings together on the wall.</p></div>
-        <section className="card pad-lg su-card">
-          <div><span className="eyebrow">Google Calendar</span><h2 className="h3">Calendars on the wall</h2></div>
-          {accounts.map(a => (
-            <div key={a.id} className="su-acct">
-              <div className="wl-line"><i className="ri-google-fill" aria-hidden="true" /><div className="grow"><b>{a.email}</b><small>{calendars.filter(c => c.accountId === a.id && c.enabled).length} showing &middot; {a.canWrite ? 'can add events' : 'read only'}{!a.canWrite && me.kind === 'person' && <> &middot; <a href="/auth/google?mode=calendar">Allow adding events</a></>}</small></div>
-                {me.kind === 'person' && <>
-                  <button className="icon-btn sm" type="button" aria-label={`Refresh ${a.email}`} onClick={async () => { await api.post(`/api/accounts/${a.id}/sync`); reload(); toast('Calendars refreshed'); }}><i className="ri-refresh-line" aria-hidden="true" /></button>
-                  <button className="btn ghost sm danger-text" type="button" onClick={async () => { if (confirm(`Disconnect ${a.email}?`)) { await api.del(`/api/accounts/${a.id}`); reload(); } }}>Disconnect</button></>}
-              </div>
-              {calendars.filter(c => c.accountId === a.id).map(c => (
-                <div key={c.id} className="su-cal">
-                  <span className="wl-key" style={{ background: c.color ?? undefined }} aria-hidden="true" />
-                  <b className="grow">{c.name}</b>
-                  <select className="su-select" aria-label={`Whose is ${c.name}?`} value={c.personId ?? ''} onChange={e => setCalendar(c.id, { personId: e.target.value || null })}>
-                    <option value="">Everyone</option>{people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                  <label className="switch"><input type="checkbox" checked={c.enabled} onChange={e => setCalendar(c.id, { enabled: e.target.checked })} aria-label={`Show ${c.name}`} /><span className="track" /></label>
+        <div className="su-col">
+          <section className="card pad-lg su-card">
+            <div><span className="eyebrow">Google Calendar</span><h2 className="h3">Calendars on the wall</h2></div>
+            {accounts.map(a => (
+              <div key={a.id} className="su-acct">
+                <div className="wl-line"><i className="ri-google-fill" aria-hidden="true" /><div className="grow"><b>{a.email}</b><small>{calendars.filter(c => c.accountId === a.id && c.enabled).length} showing &middot; {a.canWrite ? 'can add events' : 'read only'}{!a.canWrite && me.kind === 'person' && <> &middot; <a href="/auth/google?mode=calendar">Allow adding events</a></>}</small></div>
+                  {me.kind === 'person' && <>
+                    <button className="icon-btn sm" type="button" aria-label={`Refresh ${a.email}`} onClick={async () => { await api.post(`/api/accounts/${a.id}/sync`); reload(); toast('Calendars refreshed'); }}><i className="ri-refresh-line" aria-hidden="true" /></button>
+                    <button className="btn ghost sm danger-text" type="button" onClick={async () => { if (confirm(`Disconnect ${a.email}?`)) { await api.del(`/api/accounts/${a.id}`); reload(); } }}>Disconnect</button></>}
                 </div>
-              ))}
-            </div>
-          ))}
-          {!accounts.length && <p className="muted">{state.demo ? 'Demo mode shows a made-up week. ' : ''}Connect a Google account to see its calendars on the wall. You can connect several, for example one per adult.</p>}
-          {me.kind === 'person' && (google.configured
-            ? <a className="btn secondary" href="/auth/google?mode=calendar"><i className="ri-google-fill" aria-hidden="true" />{accounts.length ? 'Connect another Google account' : 'Connect Google Calendar'}</a>
-            : <p className="small muted">Google is not set up on the server yet. See the README, &ldquo;Connect Google&rdquo;.</p>)}
-          {me.kind === 'display' && <p className="small muted">Connect calendars from a phone or computer signed in with Google.</p>}
-        </section>
+                {calendars.filter(c => c.accountId === a.id).map(c => (
+                  <div key={c.id} className="su-cal">
+                    <span className="wl-key" style={{ background: c.color ?? undefined }} aria-hidden="true" />
+                    <b className="grow">{c.name}</b>
+                    <select className="su-select" aria-label={`Whose is ${c.name}?`} value={c.personId ?? ''} onChange={e => setCalendar(c.id, { personId: e.target.value || null })}>
+                      <option value="">Everyone</option>{people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </select>
+                    <label className="switch"><input type="checkbox" checked={c.enabled} onChange={e => setCalendar(c.id, { enabled: e.target.checked })} aria-label={`Show ${c.name}`} /><span className="track" /></label>
+                  </div>
+                ))}
+              </div>
+            ))}
+            {!accounts.length && <p className="muted">{state.demo ? 'Demo mode shows a made-up week. ' : ''}Connect a Google account to see its calendars on the wall. You can connect several, for example one per adult.</p>}
+            {me.kind === 'person' && (google.configured
+              ? <a className="btn secondary" href="/auth/google?mode=calendar"><i className="ri-google-fill" aria-hidden="true" />{accounts.length ? 'Connect another Google account' : 'Connect Google Calendar'}</a>
+              : <p className="small muted">Google is not set up on the server yet. See the README, &ldquo;Connect Google&rdquo;.</p>)}
+            {me.kind === 'display' && <p className="small muted">Connect calendars from a phone or computer signed in with Google.</p>}
+          </section>
 
-        <ConnectorsSection />
+          <Tesla />
+        </div>
+        <Banks />
 
         <div className="su-wide su-sec"><h2 className="h2">This home</h2></div>
         <section className="card pad-lg su-card">

@@ -426,7 +426,15 @@ button, a, label, input, .chip, .check { touch-action: manipulation; }
 .car-say { display: grid; justify-items: end; gap: 2px; min-width: 0; text-align: right; } .car-say b { display: flex; align-items: center; gap: 4px; font-size: 15px; line-height: 1.15; } .car-say b i { color: var(--primary); } .car-say span { font: 400 13px var(--font-mono); color: var(--muted-foreground); }
 .car-bar { flex: none; height: 10px; border-radius: 99px; background: var(--muted); overflow: hidden; margin-bottom: 4px; } .car-bar i { display: block; height: 100%; border-radius: 99px; background: var(--primary); }
 .wl-stacked .wl-cell-car { min-height: 190px; }
-.su-token { display: grid; gap: 10px; justify-items: start; padding: 14px; border-radius: var(--r-in); background: var(--muted); } .su-token p { margin: 0; } .su-token pre { margin: 0; max-width: 100%; overflow-x: auto; font: 400 13px/1.5 var(--font-mono); -webkit-user-select: text; user-select: text; }
+.su-col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.su-bats { display: grid; gap: 6px; }
+.su-bat { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 10px 14px; padding: 14px 16px; border-radius: var(--r-in); background: var(--muted); }
+.su-bat > i { font-size: 24px; line-height: 1; color: var(--primary); } .su-bat b { display: block; font-size: 15px; overflow-wrap: anywhere; } .su-bat small { font-size: 13px; color: var(--muted-foreground); }
+.su-bat strong { font: 800 26px/1 var(--font-sans); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.su-bat .car-bar { grid-column: 1 / -1; height: 6px; margin: 0; background: var(--card); }
+.su-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; } .su-foot p { margin: 0; } .su-foot .row { gap: 4px; margin-inline: -12px; } .su-card > .btn.su-start { justify-self: start; }
+.su-token { display: grid; gap: 12px; justify-items: start; padding: 16px; border-radius: var(--r-in); background: var(--muted); } .su-token p { margin: 2px 0 0; }
+.su-token pre { box-sizing: border-box; width: 100%; margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--card); white-space: pre-wrap; overflow-wrap: anywhere; font: 400 13px/1.6 var(--font-mono); -webkit-user-select: text; user-select: text; }
 
 .pw-flows { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; } .pw-flows div { display: grid; min-width: 0; } .pw-flows dt { font: 400 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted-foreground); } .pw-flows dd { margin: 0; font: 700 14px var(--font-sans); white-space: nowrap; }
 @container (max-height: 190px) { .pw-flows { display: none; } }

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useData } from '../data';
 import { useCars, useEnergy, useMoney } from '../hooks';
 import { api } from '../lib/api';
+import { carStatus, rangeText } from '../lib/car';
+import { batteryStatus } from '../lib/energy';
 import { amounts, whenText } from '../lib/money';
 import { openPlaid } from '../lib/plaidLink';
 import type { Bank } from '../lib/types';
@@ -14,7 +16,7 @@ const say = (b: Bank) => {
 };
 
 /** Banks and cards: connect, choose which accounts count, sign in again, disconnect. */
-function Banks() {
+export function Banks() {
   const { me, toast } = useData();
   const { money, reload } = useMoney(true);
   const [busy, setBusy] = useState(false);
@@ -62,9 +64,21 @@ function Banks() {
   );
 }
 
-/** The car, through TeslaMate running at home. The token is shown once; Homeboard keeps only its fingerprint. */
-function Tesla() {
-  const { me, toast } = useData();
+/** One battery: what it is, what it is doing, and how full it is. */
+function Battery({ icon, name, level, say }: { icon: string; name: string; level: number | null; say: string }) {
+  return (
+    <div className="su-bat">
+      <i className={icon} aria-hidden="true" />
+      <div className="grow"><b>{name}</b>{say && <small>{say}</small>}</div>
+      <strong>{level === null ? '–' : `${level}%`}</strong>
+      <div className="car-bar" aria-hidden="true"><i style={{ width: `${level ?? 0}%` }} /></div>
+    </div>
+  );
+}
+
+/** The car and home battery, through TeslaMate running at home. The token is shown once; Homeboard keeps only its fingerprint. */
+export function Tesla() {
+  const { me, toast, state: { settings: { units } } } = useData();
   const { cars, reload } = useCars(true);
   const { energy } = useEnergy(true);
   const [token, setToken] = useState('');
@@ -77,36 +91,44 @@ function Tesla() {
     try { await navigator.clipboard.writeText(lines); toast('Copied', undefined, 'ri-file-copy-line'); } catch { toast('Could not copy', 'Select the text and copy it instead.', 'ri-error-warning-line'); }
   };
   const disconnect = async () => {
-    if (!confirm('Disconnect the car? The helper at home stops being able to report.')) return;
+    if (!confirm('Disconnect the car and home battery? The helper at home stops being able to report.')) return;
     try { await api.del('/api/cars/token'); setToken(''); } catch (e) { toast('Could not disconnect', (e as Error).message, 'ri-error-warning-line'); }
     reload();
   };
+  const now = new Date(), home = energy?.home;
+  const heard = [...(cars?.cars ?? []), ...(home ? [home] : [])].map(r => r.receivedAt).sort((a, b) => +new Date(b) - +new Date(a))[0];
   return (
     <section className="card pad-lg su-card" id="tesla">
-      <div><span className="eyebrow">TeslaMate</span><h2 className="h3">Tesla</h2></div>
-      {cars?.cars.map(c => <div className="wl-line" key={c.id}><i className="ri-car-line" aria-hidden="true" /><div className="grow"><b>{c.name}</b><small>{c.battery === null ? 'Battery unknown' : `${c.battery}%`} &middot; home last in touch {whenText(c.receivedAt, new Date())}</small></div></div>)}
-      {energy?.home && <div className="wl-line"><i className="ri-battery-2-charge-line" aria-hidden="true" /><div className="grow"><b>Home battery</b><small>{Math.round(energy.home.battery)}% &middot; home last in touch {whenText(energy.home.receivedAt, new Date())}</small></div></div>}
-      {!cars?.cars.length && <p className="muted">{cars?.connected ? 'Waiting for the first reading from TeslaMate.' : 'Show the car’s battery on the wall. TeslaMate runs on a computer at home, and a small helper beside it sends the battery level here.'}</p>}
-      {token && (
-        <div className="su-token">
-          <p className="small">Put these two lines in <b>teslamate/.env</b> on that computer. The token is only shown now.</p>
-          <pre>{lines}</pre>
-          <button className="btn secondary sm" type="button" onClick={copy}><i className="ri-file-copy-line" aria-hidden="true" />Copy</button>
+      <div><span className="eyebrow">TeslaMate</span><h2 className="h3">Tesla car and home battery</h2></div>
+      {!cars ? <p className="muted">Loading…</p> : !heard && (
+        <p className="muted">{cars.connected ? 'Waiting for the first reading from home.' : 'Show your car and Powerwall on the wall. TeslaMate runs on a computer at home, and a small helper beside it sends the readings here.'}</p>
+      )}
+      {heard && (
+        <div className="su-bats">
+          {cars?.cars.map(c => <Battery key={c.id} icon="ri-car-line" name={c.name} level={c.battery} say={[carStatus(c, now), rangeText(c.rangeKm, units)].filter(Boolean).join(' · ')} />)}
+          {home && <Battery icon="ri-battery-2-charge-line" name="Home battery" level={Math.round(home.battery)} say={batteryStatus(home, now)} />}
         </div>
       )}
-      {person && cars && <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-        {cars.connected
-          ? <><button className="btn secondary sm" type="button" onClick={() => { if (confirm('Replace the token? The old one stops working at once.')) create(); }}>Replace token</button><button className="btn ghost sm danger-text" type="button" onClick={disconnect}>Disconnect</button></>
-          : <button className="btn secondary" type="button" onClick={create}><i className="ri-car-line" aria-hidden="true" />Create a car token</button>}
-      </div>}
-      {person && <p className="small muted">How to set it up is in the project&rsquo;s teslamate folder.</p>}
-      {me.demo && <p className="small muted">Demo mode shows a made-up car.</p>}
-      {me.kind === 'display' && <p className="small muted">Connect the car from a phone or computer signed in with Google.</p>}
+      {token && (
+        <div className="su-token">
+          <div><b>Add this to teslamate/.env</b><p className="small muted">On the computer at home. The token is only shown now.</p></div>
+          <pre>{lines}</pre>
+          <button className="btn primary sm" type="button" onClick={copy}><i className="ri-file-copy-line" aria-hidden="true" />Copy both lines</button>
+        </div>
+      )}
+      {person && cars && !cars.connected && !token && <button className="btn secondary su-start" type="button" onClick={create}><i className="ri-key-2-line" aria-hidden="true" />Create a token</button>}
+      {(heard || (person && cars?.connected)) && (
+        <div className="su-foot">
+          <p className="small muted">{heard && `Last heard from home ${whenText(heard, now)}`}</p>
+          {person && cars?.connected && <div className="row">
+            <button className="btn ghost sm" type="button" onClick={() => { if (confirm('Replace the token? The old one stops working at once.')) create(); }}>Replace token</button>
+            <button className="btn ghost sm danger-text" type="button" onClick={disconnect}>Disconnect</button>
+          </div>}
+        </div>
+      )}
+      {person && !heard && <p className="small muted">The steps are in teslamate/README.md in the project.</p>}
+      {me.demo && <p className="small muted">Demo mode shows a made-up car and battery.</p>}
+      {me.kind === 'display' && <p className="small muted">Connect or disconnect from a phone or computer signed in with Google.</p>}
     </section>
   );
-}
-
-/** Everything Homeboard can connect to besides Google Calendar. */
-export function ConnectorsSection() {
-  return <><Banks /><Tesla /></>;
 }
