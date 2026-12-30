@@ -8,7 +8,7 @@ import { Toasts, type ToastMsg } from './components/Dialog';
 
 export interface ItemPatch { done?: boolean; tag?: Tag; title?: string; assignees?: string[]; pos?: number; repeat?: Repeat | null }
 export interface NewEvent { title: string; date: string; endDate: string; allDay: boolean; start?: string; end?: string; calendarId: string; repeat?: Repeat }
-export interface EventChange { calendarId: string; series?: string; title?: string; location?: string; when?: { date: string; endDate: string; allDay: boolean; start?: string; end?: string } }
+export interface EventChange { calendarId: string; series?: string; title?: string; location?: string; when?: { date: string; endDate: string; allDay: boolean; start?: string; end?: string }; repeat?: Repeat | null; instance?: string }
 export interface PersonInput { name: string; role: 'adult' | 'child'; avatar?: string | null; email?: string }
 
 interface Data {
@@ -67,7 +67,7 @@ export function DataProvider({ me, children }: { me: Me; children: ReactNode }) 
       },
       updateEvent: async (id, e) => {
         try {
-          await api.patch(`/api/events/${encodeURIComponent(id)}`, e.when ? { ...e, when: { ...e.when, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } } : e);
+          await api.patch(`/api/events/${encodeURIComponent(id)}`, { ...e, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(e.when ? { when: { ...e.when, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } } : {}) });
           setEventsRev(n => n + 1); toast('Saved to Google Calendar', e.title, 'ri-calendar-event-line'); return true;
         } catch (err) { toast('Could not save the event', (err as Error).message, 'ri-error-warning-line'); return false; }
       },

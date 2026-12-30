@@ -311,14 +311,22 @@ app.post('/api/events', wrap(async (req, res) => {
   } catch (e: any) { res.status(e.status || 502).json({ error: e.message || 'Google would not add that.' }); }
 }));
 const zone = (v: unknown) => { try { return new Intl.DateTimeFormat('en-US', { timeZone: String(v) }).resolvedOptions().timeZone; } catch { return 'UTC'; } };
+app.get('/api/events/:id/repeat', wrap(async (req, res) => {
+  try { res.json(await google.eventRepeat(String(req.query.calendarId || ''), req.params.id, zone(req.query.timeZone))); }
+  catch (e: any) { res.status(e.status || 502).json({ error: e.message || 'Google would not say how that repeats.' }); }
+}));
 /** One event, or with `series` every event of a repeating one. */
 app.patch('/api/events/:id', wrap(async (req, res) => {
   const b = req.body || {}, w = b.when, series = typeof b.series === 'string' ? b.series : '';
   if (b.title !== undefined && !text(b.title, 300)) return void res.status(400).json({ error: 'Give the event a name.' });
   if (w && !(isDay(w.date) && isDay(w.endDate) && w.endDate >= w.date)) return void res.status(400).json({ error: 'The last day is before the first.' });
+  // The date the rule follows is the event's own, which is read from Google there.
+  const r = b.repeat, days = Array.isArray(r?.days) ? r.days.filter((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6) : [];
+  if (r && !FREQS.includes(r.freq)) return void res.status(400).json({ error: 'Choose how often it repeats.' });
   try {
     await google.updateEvent(String(b.calendarId || ''), series || req.params.id, {
       title: b.title === undefined ? undefined : text(b.title, 300), location: b.location === undefined ? undefined : text(b.location, 300),
+      repeat: r === undefined ? undefined : r ? { freq: r.freq, days } : null, instance: text(b.instance, 1100) || undefined, tz: zone(b.timeZone),
       when: w ? { date: w.date, endDate: w.endDate, allDay: !!w.allDay, start: text(w.start, 5), end: text(w.end, 5), tz: zone(w.timeZone) } : undefined,
     }, !!series);
     res.json({ ok: true });

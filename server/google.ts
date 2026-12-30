@@ -1,7 +1,7 @@
 // Google sign-in (identity) and Calendar (read, add, change and delete events), over plain fetch. Several Google accounts can be connected.
 import { query, ready } from './db.js';
 import { decrypt, encrypt, uid } from './secure.js';
-import { toRRule } from '../web/src/lib/repeat.js';
+import { fromRRule, repeatFrom, toRRule } from '../web/src/lib/repeat.js';
 import type { Repeat } from '../web/src/lib/types.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -148,23 +148,57 @@ export async function createEvent(calendarId: string, e: NewEvent) {
   return { id: made.id as string };
 }
 
-export interface EventChange { title?: string; location?: string; when?: When }
+/** `repeat`: null stops it repeating. `instance`: the event of a series that was opened. `tz`: where the person is. */
+export interface EventChange { title?: string; location?: string; when?: When; repeat?: Repeat | null; instance?: string; tz?: string }
+
+const dayOf = (at: { date?: string; dateTime?: string }, tz: string) => at.date || new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(at.dateTime!));
+/** A time as a rule's UNTIL writes it. */
+const stamp = (at: { date?: string; dateTime?: string }, allDay: boolean) => {
+  if (allDay) return (at.date || at.dateTime!).slice(0, 10).replace(/-/g, '');
+  return at.dateTime ? new Date(at.dateTime).toISOString().replace(/[-:]|\.\d{3}/g, '') : `${at.date!.replace(/-/g, '')}T235959Z`;
+};
+const withoutEnd = (rule: string) => rule.replace(/;(UNTIL|COUNT)=[^;]*/g, '');
+const endOf = (rule: string) => /;(UNTIL|COUNT)=[^;]*/.exec(rule)?.[0] ?? '';
+
+/** How a series repeats, and the date it counts from. */
+export async function eventRepeat(calendarId: string, eventId: string, tz: string) {
+  const c = await writable(calendarId), first = await api(c.account, `${c.events}/${encodeURIComponent(eventId)}`);
+  const date = dayOf(first.start, first.start.timeZone || tz);
+  return { date, repeat: first.recurrence ? fromRRule(first.recurrence, date) : null };
+}
 /** Changes an event in Google Calendar; only what is given is touched. For a whole series the dates stay as they are: times and length apply to every one. */
 export async function updateEvent(calendarId: string, eventId: string, e: EventChange, series: boolean) {
   const c = await writable(calendarId), url = `${c.events}/${encodeURIComponent(eventId)}`;
   const body: Record<string, unknown> = {};
   if (e.title !== undefined) body.summary = e.title;
   if (e.location !== undefined) body.location = e.location;
+  const now = e.repeat !== undefined || (e.when && series) ? await api(c.account, url) : null;
+  if (e.repeat !== undefined && !series && now.recurringEventId) throw Object.assign(new Error('Choose "All events" to change how it repeats.'), { status: 400 });
   if (e.when) {
     let w = e.when;
     if (series) {
-      const first = (await api(c.account, url)).start || {};
-      const date: string = first.date || new Intl.DateTimeFormat('en-CA', { timeZone: w.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(first.dateTime));
+      const date = dayOf(now.start, w.tz);
       w = { ...w, date, endDate: plusDays(date, Math.round((Date.parse(w.endDate) - Date.parse(w.date)) / 864e5)) };
     }
     const s = span(w); // a patch merges, so the other kind of start and end has to be cleared
     const clear = w.allDay ? { dateTime: null, timeZone: null } : { date: null };
     body.start = { ...clear, ...s.start }; body.end = { ...clear, ...s.end };
+  }
+  if (e.repeat !== undefined) {
+    const lines: string[] = now.recurrence ?? [], old = lines.find(l => l.startsWith('RRULE:')), others = lines.filter(l => !l.startsWith('RRULE:'));
+    const opened = e.instance ? await api(c.account, `${c.events}/${encodeURIComponent(e.instance)}`) : null;
+    const at = opened?.originalStartTime ?? opened?.start, allDay = e.when?.allDay ?? !!now.start.date;
+    if (e.repeat) {
+      const date = !series && e.when ? e.when.date : dayOf(now.start, now.start.timeZone || e.tz!);
+      let end = old ? endOf(old) : '';
+      const until = /UNTIL=(\w+)/.exec(end)?.[1];
+      if (until && at && until <= stamp(at, allDay)) end = ''; // it had stopped here: start it again
+      body.recurrence = [toRRule(repeatFrom(e.repeat, date)) + end, ...others];
+      if (!e.when && now.start.dateTime) { // Google wants a time zone on anything that repeats
+        const zoned = (t: { dateTime?: string; timeZone?: string }) => ({ dateTime: t.dateTime, timeZone: t.timeZone || e.tz });
+        body.start = zoned(now.start); body.end = zoned(now.end);
+      }
+    } else if (series && old && at) body.recurrence = [`${withoutEnd(old)};UNTIL=${stamp(at, allDay)}`, ...others]; // this one and those before it stay
   }
   await api(c.account, url, body, 'PATCH');
 }

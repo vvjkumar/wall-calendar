@@ -7,7 +7,8 @@ const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], NAMES = ['Sunday', 'Monday'
 const fmt = (k: string) => fromKey(k).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 /** Make a task or an event come back. A task counts from today and a new one appears when it falls due; an event (`date` given) counts from its own date. */
-export function RepeatPicker({ value: raw, onChange, date }: { value: Repeat | null; onChange: (r: Repeat | null) => void; date?: string }) {
+/** `unset`: it repeats in a way these choices cannot say, so none of them is lit. */
+export function RepeatPicker({ value: raw, onChange, date, unset }: { value: Repeat | null; onChange: (r: Repeat | null) => void; date?: string; unset?: boolean }) {
   const today = dateKey(new Date()), start = date ?? today;
   const value = raw && date ? repeatFrom(raw, date) : raw;
   const set = (f: Repeat['freq'] | null) => {
@@ -28,7 +29,7 @@ export function RepeatPicker({ value: raw, onChange, date }: { value: Repeat | n
   return (
     <div className="rp">
       <div className="wl-who" role="group" aria-label="Repeat">
-        {FREQ.map(([k, l]) => <button key={l} className="chip" type="button" aria-pressed={(value?.freq ?? null) === k} onClick={() => set(k)}>{k && <i className="ri-repeat-line" aria-hidden="true" />}{l}</button>)}
+        {FREQ.map(([k, l]) => <button key={l} className="chip" type="button" aria-pressed={!unset && (value?.freq ?? null) === k} onClick={() => set(k)}>{k && <i className="ri-repeat-line" aria-hidden="true" />}{l}</button>)}
       </div>
       {value && onWeekdays(value.freq) && (
         <div className="rp-days" role="group" aria-label="On these days">
@@ -52,7 +53,7 @@ export function RepeatPicker({ value: raw, onChange, date }: { value: Repeat | n
           </div>
         </div>
       )}
-      {value && <p className="small muted rp-sum">{describeRepeat(value)}. {date ? 'To change or stop it later, use Google Calendar.' : value.freq === 'daily' ? 'A new one appears each day, once the last is done.' : 'It joins This week when its week starts and moves to Today on the day, once the last one is done.'}</p>}
+      {value && <p className="small muted rp-sum">{describeRepeat(value)}. {date ? 'Tap the event later to change or stop it.' : value.freq === 'daily' ? 'A new one appears each day, once the last is done.' : 'It joins This week when its week starts and moves to Today on the day, once the last one is done.'}</p>}
     </div>
   );
 }

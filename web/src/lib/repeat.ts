@@ -60,6 +60,26 @@ export function toRRule(r: Repeat) {
   return `RRULE:FREQ=MONTHLY;${r.freq === 'quarterly' ? 'INTERVAL=3;' : ''}BYMONTHDAY=${on}`;
 }
 
+/** Reads a Google Calendar rule back, given the series' first date. 'other': richer than Homeboard can say, such as "the second Tuesday". */
+export function fromRRule(lines: string[], date: string): Repeat | 'other' {
+  const line = lines.find(l => l.startsWith('RRULE:'));
+  if (!line) return 'other';
+  const p = Object.fromEntries(line.slice(6).split(';').map(x => x.split('=')));
+  const every = `${p.FREQ} ${p.INTERVAL ?? 1}`;
+  const freq = ({ 'DAILY 1': 'daily', 'WEEKLY 1': 'weekly', 'WEEKLY 2': 'biweekly', 'MONTHLY 1': 'monthly', 'MONTHLY 3': 'quarterly', 'YEARLY 1': 'yearly' } as Record<string, Repeat['freq']>)[every];
+  if (!freq) return 'other';
+  const days = onWeekdays(freq) && p.BYDAY ? String(p.BYDAY).split(',').map(d => DAY.findIndex(n => n.slice(0, 2).toUpperCase() === d)) : [];
+  if (days.includes(-1)) return 'other';
+  const rule = repeatFrom({ freq, days }, date);
+  // It is one of ours only if writing it again gives the same thing (ignoring where it ends, and what Google leaves unsaid).
+  const parts = (r: string) => r.slice(6).split(';').filter(x => !/^(COUNT|UNTIL|WKST|INTERVAL=1$)/.test(x));
+  const ours = parts(toRRule(rule)), theirs = parts(line);
+  const bare = !/;BY(MONTHDAY|MONTH|SETPOS)=/.test(line); // no day given: it follows the first date
+  const unsaid = (x: string) => (x.startsWith('BYDAY=') && onWeekdays(freq)) || (bare && /^BY(MONTHDAY|MONTH|SETPOS)=/.test(x));
+  const same = theirs.every(x => ours.includes(x) || (onWeekdays(freq) && x.startsWith('BYDAY='))) && ours.every(x => theirs.includes(x) || unsaid(x));
+  return same ? rule : 'other';
+}
+
 /** "Every day", "Every Mon and Thu", "Every other week on Mon", "Monthly on the 15th", "Every 3 months on the 15th", "Every year on June 9" */
 export function describeRepeat(r?: Repeat | null) {
   if (!r) return '';
