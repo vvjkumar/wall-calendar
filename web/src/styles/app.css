@@ -367,7 +367,7 @@ button, a, label, input, .chip, .check { touch-action: manipulation; }
 .rp-days { display: flex; gap: 6px; }
 .rp-days button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--muted); color: var(--foreground); font: 700 15px var(--font-sans); }
 .rp-days button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
-.rp-dom { display: flex; align-items: center; gap: 10px; font-weight: 600; } .rp-dom .input { width: 90px; height: 44px; }
+.rp-dom { display: flex; align-items: center; gap: 10px; font-weight: 600; } .rp-dom .input { width: 90px; height: 44px; } .rp-date .input { width: 190px; }
 .rp-next { display: grid; gap: 6px; font-weight: 600; }
 .rp .wl-who { margin-top: 0; } .dialog .ev-form .wl-label { margin: 4px 0 -6px; }
 .rp-sum { margin: 0; }

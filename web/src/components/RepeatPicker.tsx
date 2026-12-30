@@ -1,8 +1,8 @@
 import type { Repeat } from '../lib/types';
-import { describeRepeat, monthDayOf, nextAfter, nextChoices, onMonthDay, onWeekdays, repeatFrom, skips, weekdayOf } from '../lib/repeat';
+import { describeRepeat, monthDayOf, needsFrom, nextAfter, nextChoices, onMonthDay, onWeekdays, repeatFrom, skips, weekdayOf } from '../lib/repeat';
 import { dateKey, fromKey } from '../lib/dates';
 
-const FREQ: [Repeat['freq'] | null, string][] = [[null, 'Never'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['biweekly', 'Every other week'], ['monthly', 'Monthly'], ['quarterly', 'Quarterly']];
+const FREQ: [Repeat['freq'] | null, string][] = [[null, 'Never'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['biweekly', 'Every other week'], ['monthly', 'Monthly'], ['quarterly', 'Quarterly'], ['yearly', 'Yearly']];
 const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const fmt = (k: string) => fromKey(k).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
@@ -13,8 +13,9 @@ export function RepeatPicker({ value: raw, onChange, date }: { value: Repeat | n
   const set = (f: Repeat['freq'] | null) => {
     if (!f) return onChange(null);
     if (value?.freq === f) return;
+    if (f === 'yearly') return emit(repeatFrom({ freq: f, days: [] }, start));
     const days = onWeekdays(f) ? (value && onWeekdays(value.freq) ? value.days : [weekdayOf(start)]) : onMonthDay(f) ? (value && onMonthDay(value.freq) ? value.days : [monthDayOf(start)]) : [];
-    emit({ freq: f, days, ...(skips(f) ? { from: start } : {}) });
+    emit({ freq: f, days, ...(needsFrom(f) ? { from: start } : {}) });
   };
   // An event's own weekday is added back by repeatFrom, so leave it out here: moving the event then moves that day too.
   const emit = (r: Repeat) => onChange(date && onWeekdays(r.freq) ? { ...r, days: r.days.filter(d => d !== weekdayOf(date)) } : r);
@@ -39,6 +40,11 @@ export function RepeatPicker({ value: raw, onChange, date }: { value: Repeat | n
           <input className="input" type="number" min={1} max={31} inputMode="numeric" value={value.days[0] ?? 1} onChange={e => onChange({ ...value, days: [Math.min(31, Math.max(1, Number(e.target.value) || 1))] })} />
         </label>
       )}
+      {value && !date && value.freq === 'yearly' && (
+        <label className="rp-dom rp-date"><span>On</span>
+          <input className="input" type="date" value={value.from ?? today} onChange={e => { if (e.target.value) onChange(repeatFrom(value, e.target.value)); }} />
+        </label>
+      )}
       {value && !date && skips(value.freq) && (
         <div className="rp-next"><span>Next one</span>
           <div className="wl-who" role="group" aria-label="Next one">
@@ -46,7 +52,7 @@ export function RepeatPicker({ value: raw, onChange, date }: { value: Repeat | n
           </div>
         </div>
       )}
-      {value && <p className="small muted rp-sum">{describeRepeat(value)}. {date ? 'To change or stop it later, use Google Calendar.' : 'A new copy appears on the day, if the last one is done.'}</p>}
+      {value && <p className="small muted rp-sum">{describeRepeat(value)}. {date ? 'To change or stop it later, use Google Calendar.' : value.freq === 'daily' ? 'A new one appears each day, once the last is done.' : 'It joins This week when its week starts and moves to Today on the day, once the last one is done.'}</p>}
     </div>
   );
 }

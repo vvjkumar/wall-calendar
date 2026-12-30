@@ -78,6 +78,7 @@ create table if not exists routine_people (
 );
 alter table tasks add column if not exists routine_id text references routines(id) on delete set null;
 alter table routines add column if not exists anchor text;
+alter table routines add column if not exists made text;
 alter table tasks add column if not exists pos double precision;
 update tasks set pos = extract(epoch from created_at) where pos is null;
 alter table tasks alter column pos set default extract(epoch from now());

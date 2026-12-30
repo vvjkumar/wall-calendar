@@ -55,7 +55,7 @@ export function DataProvider({ me, children }: { me: Me; children: ReactNode }) 
     };
     const del = (path: 'tasks' | 'groceries', key: 'tasks' | 'groceries', id: string) => {
       patch(s => ({ ...s, [key]: s[key].filter(i => i.id !== id) }));
-      api.del(`/api/${path}/${id}`).catch(fail('delete that'));
+      api.del(`/api/${path}/${id}?today=${dateKey(new Date())}`).catch(fail('delete that'));
     };
     return {
       eventsRev, state, me, offline, people: state.people,

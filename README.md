@@ -5,6 +5,7 @@ A household wall display and phone companion. The wall shows this week with the 
 - **Family.** Add everyone with a photo. Tasks and groceries go to one person, several, or everyone.
 - **Week and month.** Tap a day in the month and the week beside it switches to that week.
 - **Tasks and groceries.** A widget on the wall; tap the expand button for the full page: every task, who has it, and what was finished this week.
+- **Repeats.** Tasks and events can repeat daily, weekly, every other week, monthly, quarterly or yearly. A repeating task joins This week on Sunday and moves to Today on its day.
 - **Calendars.** Connect one or more Google accounts, show any of their calendars, and say whose each one is. Add events, or tap one to change or delete it; it is saved in Google Calendar, and changes made there show within a minute.
 - **Your layout.** Tap the layout button at the top of the wall to add, remove, move and resize widgets. Every wall shares the same arrangement.
 - **Money.** Connect banks and cards through Plaid and show the total card balance, what was spent this month, and account balances. Amounts stay hidden until tapped.

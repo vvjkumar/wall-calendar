@@ -2,14 +2,14 @@
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import crypto from 'node:crypto';
-import { query, ready, getSetting, setSetting } from './db.js';
+import { query, ready, tx, getSetting, setSetting } from './db.js';
 import { randomCode, randomToken, sign, uid, verify, type Session } from './secure.js';
 import * as google from './google.js';
 import * as cars from './cars.js';
 import * as plaid from './plaid.js';
 import { money } from './money.js';
 import { demoEvents, demoCars, demoMoney, seedDemo } from './demo.js';
-import { FREQS, monthDayOf, nextAfter, onMonthDay, onWeekdays, repeatFrom, skips, weekdayOf } from '../web/src/lib/repeat.js';
+import { endOfWeek, fallsOn, FREQS, monthDayOf, nextAfter, onMonthDay, onWeekdays, repeatFrom, skips, weekdayOf } from '../web/src/lib/repeat.js';
 import type { Repeat } from '../web/src/lib/types.js';
 import { cleanLayout } from '../web/src/lib/widgets.js';
 
@@ -136,28 +136,52 @@ const isDay = (v: unknown): v is string => typeof v === 'string' && DAYKEY.test(
 function ruleFrom(v: any, today: string): Repeat | null {
   if (!v || !FREQS.includes(v.freq)) return null;
   const freq = v.freq as Repeat['freq'], list: number[] = (Array.isArray(v.days) ? v.days : []).map(Number).filter(Number.isInteger);
+  if (freq === 'yearly') return repeatFrom({ freq, days: [] }, isDay(v.from) ? v.from : today);
   const from = skips(freq) ? { from: isDay(v.from) ? v.from : today } : {};
   if (onWeekdays(freq)) { const d = [...new Set(list.filter(n => n >= 0 && n <= 6))].sort((a, b) => a - b); return { freq, days: d.length ? d : [weekdayOf(today)], ...from }; }
   if (onMonthDay(freq)) return { freq, days: [list.find(x => x >= 1 && x <= 31) ?? monthDayOf(today)], ...from };
   return { freq, days: [] };
 }
-/** Called whenever the app loads. The update claims the routine, so a wall and a phone loading together make one task, not two. */
+const ruleOf = (r: any): Repeat => ({ freq: r.freq, days: r.days, from: r.anchor ?? undefined });
+/**
+ * Called whenever the app loads. A task joins This week when its week starts and moves to Today on its day; a daily one appears on the day.
+ * One is open at a time: while the last is not done, no other is added. `made` is the date a copy already stands for, so one done early
+ * does not come back. The row is locked, so a wall and a phone loading together make one task, not two.
+ */
 async function spawnRoutines(today: string) {
-  for (const r of await query('select * from routines where next_due <= $1', [today])) {
-    const claimed = await query('update routines set next_due = $2 where id = $1 and next_due <= $3 returning id', [r.id, nextAfter({ freq: r.freq, days: r.days, from: r.anchor ?? undefined }, today), today]);
-    if (!claimed.length || (await query('select 1 from tasks where routine_id = $1 and not done limit 1', [r.id])).length) continue; // still waiting on the last one
-    const id = uid();
-    await query('insert into tasks (id, title, tag, routine_id, created_by) values ($1, $2, $3, $4, $5)', [id, r.title, r.tag, r.id, 'repeat']);
-    await query('insert into task_people (task_id, person_id) select $1, person_id from routine_people where routine_id = $2', [id, r.id]);
-  }
+  const weekEnd = endOfWeek(today);
+  const due = await query(`select id from routines r where next_due <= $1 or (next_due <= $2 and freq <> 'daily' and made is distinct from next_due
+    and not exists (select 1 from tasks t where t.routine_id = r.id and not t.done))`, [today, weekEnd]);
+  for (const { id } of due) await tx(async q => {
+    const r = (await q('select * from routines where id = $1 for update', [id]))[0]; if (!r) return;
+    const open = (await q('select 1 from tasks where routine_id = $1 and not done limit 1', [id])).length > 0;
+    const add = async (tag: string) => {
+      const task = uid();
+      await q('insert into tasks (id, title, tag, routine_id, created_by) values ($1, $2, $3, $4, $5)', [task, r.title, tag, id, 'repeat']);
+      await q('insert into task_people (task_id, person_id) select $1, person_id from routine_people where routine_id = $2', [task, id]);
+    };
+    let next: string = r.next_due, added = false;
+    if (next <= today) {
+      if (open) await q("update tasks set tag = 'today' where routine_id = $1 and not done and tag = 'week'", [id]);
+      else if (r.made !== next) { await add('today'); added = true; }
+      next = nextAfter(ruleOf(r), today);
+      await q('update routines set next_due = $2 where id = $1', [id, next]);
+    }
+    if (!open && !added && r.freq !== 'daily' && next <= weekEnd && r.made !== next) {
+      await add('week');
+      await q('update routines set made = $2 where id = $1', [id, next]);
+    }
+  });
 }
 async function setRoutine(taskId: string, rule: Repeat | null, today: string) {
-  const t = (await query('select title, routine_id from tasks where id = $1', [taskId]))[0]; if (!t) return;
+  const t = (await query('select title, tag, routine_id from tasks where id = $1', [taskId]))[0]; if (!t) return;
   if (!rule) { if (t.routine_id) await query('delete from routines where id = $1', [t.routine_id]); return; }
-  const next = nextAfter(rule, today);
-  if (t.routine_id) { await query('update routines set title = $2, freq = $3, days = $4, next_due = $5, anchor = $6 where id = $1', [t.routine_id, t.title, rule.freq, rule.days, next, rule.from ?? null]); return; }
+  const next = nextAfter(rule, today), isToday = fallsOn(rule, today);
+  if (t.tag === 'week' && isToday) await query("update tasks set tag = 'today' where id = $1", [taskId]);
+  const made = t.tag === 'week' && !isToday && next <= endOfWeek(today) ? next : null; // waiting in This week: it is the one for that day
+  if (t.routine_id) { await query('update routines set title = $2, freq = $3, days = $4, next_due = $5, anchor = $6, made = $7 where id = $1', [t.routine_id, t.title, rule.freq, rule.days, next, rule.from ?? null, made]); return; }
   const rid = uid();
-  await query('insert into routines (id, title, freq, days, next_due, anchor) values ($1, $2, $3, $4, $5, $6)', [rid, t.title, rule.freq, rule.days, next, rule.from ?? null]);
+  await query('insert into routines (id, title, freq, days, next_due, anchor, made) values ($1, $2, $3, $4, $5, $6, $7)', [rid, t.title, rule.freq, rule.days, next, rule.from ?? null, made]);
   await query('insert into routine_people (routine_id, person_id) select $1, person_id from task_people where task_id = $2', [rid, taskId]);
   await query('update tasks set routine_id = $2 where id = $1', [taskId, rid]);
 }
@@ -246,7 +270,11 @@ function listRoutes(path: string, table: 'tasks' | 'groceries', link: string, fk
     res.json({ ok: true });
   }));
   app.delete(`/api/${path}`, wrap(async (req, res) => { if (req.query.done === '1') await query(`delete from ${table} where done`); res.json({ ok: true }); }));
-  app.delete(`/api/${path}/:id`, wrap(async (req, res) => { await query(`delete from ${table} where id = $1`, [req.params.id]); res.json({ ok: true }); }));
+  app.delete(`/api/${path}/:id`, wrap(async (req, res) => {
+    // Deleting a repeating task lets the rest of this week go too, or the next one would take its place at once
+    if (table === 'tasks' && isDay(req.query.today)) await query('update routines set made = next_due where id = (select routine_id from tasks where id = $1 and not done) and next_due <= $2', [req.params.id, endOfWeek(req.query.today)]);
+    await query(`delete from ${table} where id = $1`, [req.params.id]); res.json({ ok: true });
+  }));
 }
 listRoutes('tasks', 'tasks', 'task_people', 'task_id', 'title');
 listRoutes('groceries', 'groceries', 'grocery_people', 'grocery_id', 'name');
