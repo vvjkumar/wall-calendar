@@ -1,10 +1,11 @@
 import { useMemo, useReducer, useRef, useState, useEffect } from 'react';
-import { addDays, fmtLong, fmtTime, isoWeek, monthGrid } from './lib/dates';
+import { addDays, monthGrid } from './lib/dates';
 import { groupByDay } from './lib/events';
-import { go } from './lib/router';
+import { go, STACKED, useMedia } from './lib/router';
 import { useCars, useEnergy, useEvents, useInterval, useMoney, useNow, useWeather } from './hooks';
 import { useData } from './data';
 import type { Jump } from './components/Agenda';
+import { TopBar } from './components/TopBar';
 import { Board } from './components/Board';
 import { QuickAdd } from './components/QuickAdd';
 import { WidgetGallery } from './components/WidgetGallery';
@@ -14,7 +15,7 @@ import { WallContext, type WallCtx } from './widgets/context';
 
 const IDLE_MS = 2 * 60_000; // after two quiet minutes the wall returns to today
 
-/** The wall display: the date and time over a board of widgets. */
+/** The wall display: the time and weather over a board of widgets. */
 export default function Wall() {
   const now = useNow();
   const { state, offline, eventsRev, saveLayout } = useData();
@@ -28,7 +29,7 @@ export default function Wall() {
   const [gallery, setGallery] = useState(false);
   const saving = useRef(false);
   const layout = shownLayout(draft, state.settings.layout);
-  const editing = draft !== null;
+  const editing = draft !== null, stacked = useMedia(STACKED);
   const startEdit = () => edit({ do: 'start', from: layout });
   const stopEdit = () => { setGallery(false); edit({ do: 'stop' }); };
   const finish = async () => {
@@ -80,15 +81,7 @@ export default function Wall() {
           </div>
         </header>
       ) : (
-        <header className="topbar">
-          <div className="title"><h1 className="h3">{fmtLong(now)}</h1><p className="small muted">Week {isoWeek(now)}{offline && ' · offline, showing the last saved view'}</p></div>
-          <div className="top-actions">
-            <span className="clock" aria-label="Time">{fmtTime(now)}</span>
-            <button className="icon-btn wl-edit" type="button" aria-label="Edit the wall" onClick={startEdit}><i className="ri-layout-masonry-line" aria-hidden="true" /></button>
-            <button className="icon-btn" type="button" aria-label="Set up the wall" onClick={() => go('/setup')}><i className="ri-settings-3-line" aria-hidden="true" /></button>
-            <button className="btn luminary sm" type="button" onClick={() => setQuick(true)}><i className="ri-add-line" aria-hidden="true" /><span>Quick add</span></button>
-          </div>
-        </header>
+        <TopBar now={now} today={today} offline={offline} wx={wx} hasPlace={!!place} onSetup={() => go('/setup')} onAdd={() => setQuick(true)} onLayout={stacked ? undefined : startEdit} />
       )}
 
       <WallContext.Provider value={ctx}>

@@ -1,7 +1,6 @@
 import type { Widget, WidgetType } from '../lib/widgets';
 import { go } from '../lib/router';
 import { useData } from '../data';
-import { Banner } from '../components/Banner';
 import { Calendar } from '../components/Calendar';
 import { Agenda } from '../components/Agenda';
 import { WeekWeather } from '../components/WeekWeather';
@@ -13,10 +12,6 @@ import { useWall } from './context';
 
 const setup = () => go('/setup');
 
-function WeatherNow() {
-  const { state: { settings } } = useData(), { wx } = useWall();
-  return <Banner wx={wx} units={settings.units} hasPlace={!!settings.place} onSetup={setup} />;
-}
 function Week() {
   const { state: { settings } } = useData(), { wx, today } = useWall();
   return <WeekWeather wx={wx} today={today} hasPlace={!!settings.place} onSetup={setup} />;
@@ -32,6 +27,6 @@ function ComingUp() {
 
 /** How each kind of widget is drawn. Names, icons and sizes are in lib/widgets.ts. */
 export const RENDER: Record<WidgetType, (p: { widget: Widget }) => JSX.Element> = {
-  weather: WeatherNow, calendar: Month, agenda: ComingUp, week: Week, tasks: TasksWidget, groceries: GroceriesWidget,
+  calendar: Month, agenda: ComingUp, week: Week, tasks: TasksWidget, groceries: GroceriesWidget,
   cards: CardsWidget, spent: SpentWidget, accounts: AccountsWidget, car: CarWidget, powerwall: PowerwallWidget,
 };

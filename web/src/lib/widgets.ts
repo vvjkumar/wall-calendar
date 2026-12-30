@@ -1,16 +1,21 @@
 // The wall's layout: which widgets are on it, where, and how big. Shared by the server (which checks it) and the wall (which draws it).
-export type WidgetType = 'weather' | 'calendar' | 'agenda' | 'week' | 'tasks' | 'groceries' | 'cards' | 'spent' | 'accounts' | 'car' | 'powerwall';
+export type WidgetType = 'calendar' | 'agenda' | 'week' | 'tasks' | 'groceries' | 'cards' | 'spent' | 'accounts' | 'car' | 'powerwall';
 /** `masked`: amounts show as dots until tapped. `carId`: which car a car widget is about. */
 export interface WidgetConfig { masked?: boolean; carId?: string }
 export interface Widget { id: string; type: WidgetType; x: number; y: number; w: number; h: number; config?: WidgetConfig }
 /** `single`: only one can be on the wall. `w` and `h` are the size it is added at. `money`: its amounts can be hidden until tapped. */
 export interface WidgetMeta { name: string; about: string; icon: string; single: boolean; w: number; h: number; minW: number; minH: number; money?: true }
 
-export const COLS = 12, ROWS = 12; // twelve rows fill the screen; anything below that scrolls
+export const COLS = 12;
+const ROWS = 10, MAX_ROWS = 12;
+/** How many rows fill the screen. A slightly taller wall is squeezed to fit; past that it scrolls, except while arranging. */
+export const rowsShown = (l: Widget[], editing: boolean) => {
+  const all = Math.max(ROWS, ...l.map(w => w.y + w.h));
+  return editing ? all : Math.min(MAX_ROWS, all);
+};
 const MAX_WIDGETS = 40, MAX_Y = 400, MAX_H = 24;
 
 export const META: Record<WidgetType, WidgetMeta> = {
-  weather: { name: 'Weather now', about: 'Now and the next hours', icon: 'ri-sun-cloudy-line', single: true, w: 12, h: 2, minW: 4, minH: 2 },
   calendar: { name: 'Calendar', about: 'The month; tap a day to jump to it', icon: 'ri-calendar-line', single: true, w: 4, h: 5, minW: 3, minH: 4 },
   agenda: { name: 'Coming up', about: 'Every event, one day after another', icon: 'ri-calendar-event-line', single: true, w: 4, h: 5, minW: 3, minH: 3 },
   week: { name: 'This week’s weather', about: 'High, low and rain for seven days', icon: 'ri-sun-line', single: true, w: 4, h: 10, minW: 3, minH: 4 },
@@ -25,7 +30,7 @@ export const META: Record<WidgetType, WidgetMeta> = {
 export const TYPES = Object.keys(META) as WidgetType[];
 
 const at = (type: WidgetType, x: number, y: number): Widget => ({ id: type, type, x, y, w: META[type].w, h: META[type].h });
-export const DEFAULT_LAYOUT: Widget[] = [at('weather', 0, 0), at('calendar', 0, 2), at('agenda', 0, 7), at('week', 4, 2), at('tasks', 8, 2), at('groceries', 8, 7)];
+export const DEFAULT_LAYOUT: Widget[] = [at('calendar', 0, 0), at('agenda', 0, 5), at('week', 4, 0), at('tasks', 8, 0), at('groceries', 8, 5)];
 
 const whole = (v: unknown, fallback: number, min: number, max: number) =>
   Math.min(max, Math.max(min, typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : fallback));
@@ -35,6 +40,13 @@ function cleanConfig(v: any): WidgetConfig | undefined {
   if (typeof v?.masked === 'boolean') c.masked = v.masked;
   if (typeof v?.carId === 'string' && v.carId) c.carId = v.carId.slice(0, 60);
   return Object.keys(c).length ? c : undefined;
+}
+
+/** Moves every widget up as far as it will go, as the grid does when it draws them. */
+function floatUp(l: Widget[]): Widget[] {
+  const set: Widget[] = [];
+  for (const w of readingOrder(l)) set.push({ ...w, y: Math.max(0, ...set.filter(s => s.x < w.x + w.w && w.x < s.x + s.w).map(s => s.y + s.h)) });
+  return l.map(w => set.find(s => s.id === w.id)!);
 }
 
 /** A layout made safe to store and draw. Types this version does not know are left out. Null when it is not a list at all. */
@@ -50,7 +62,8 @@ export function cleanLayout(v: unknown): Widget[] | null {
     ids.add(r.id);
     out.push({ id: r.id, type, x: whole(r.x, 0, 0, COLS - w), y: whole(r.y, 0, 0, MAX_Y), w, h, ...(config ? { config } : {}) });
   }
-  return out;
+  // The weather used to be a widget; it is in the top bar now. Close the gap it leaves.
+  return v.some(r => r?.type === 'weather') ? floatUp(out) : out;
 }
 
 /** Puts a widget below everything else. Does nothing if only one is allowed and it is already there. */

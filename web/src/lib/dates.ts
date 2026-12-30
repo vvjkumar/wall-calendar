@@ -13,13 +13,6 @@ export const fmtLong = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'lo
 export const fmtShort = (d: Date) => d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 export const fmtTime = (d: Date) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
-/** ISO week number, shown in the top bar. */
-export function isoWeek(d: Date) {
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
-  return Math.ceil(((+t - +new Date(Date.UTC(t.getUTCFullYear(), 0, 1))) / 864e5 + 1) / 7);
-}
-
 /** The 5 or 6 week rows that cover a month, starting on a Sunday. */
 export function monthGrid(year: number, month: number) {
   const first = new Date(year, month, 1);

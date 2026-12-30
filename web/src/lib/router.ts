@@ -16,3 +16,5 @@ export function useMedia(query: string) {
   useEffect(() => { const m = matchMedia(query), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, [query]);
   return on;
 }
+/** Below this width the wall's widgets stack in one column and cannot be arranged. */
+export const STACKED = '(max-width: 1100px)';

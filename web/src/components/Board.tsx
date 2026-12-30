@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import GridLayout, { type Layout } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
-import { COLS, META, readingOrder, ROWS, type Widget, type WidgetConfig } from '../lib/widgets';
+import { COLS, META, readingOrder, rowsShown, type Widget, type WidgetConfig } from '../lib/widgets';
 import { holdCompactor } from '../lib/hold';
-import { useMedia } from '../lib/router';
+import { STACKED, useMedia } from '../lib/router';
 import { useWall } from '../widgets/context';
 import { RENDER } from '../widgets/registry';
 
@@ -24,7 +24,7 @@ function useSize() {
 
 /** The wall's widgets on a grid that fills the screen. On a small screen they stack instead. */
 export function Board({ layout, editing, onMove, onRemove, onConfig, onAdd }: Props) {
-  const stacked = useMedia('(max-width: 1100px)');
+  const stacked = useMedia(STACKED);
   const { ref, size } = useSize();
   const cars = useWall().cars.cars?.cars ?? [];
   const held = useRef<string | null>(null), compactor = useMemo(() => holdCompactor(held), []);
@@ -39,7 +39,7 @@ export function Board({ layout, editing, onMove, onRemove, onConfig, onAdd }: Pr
 
   const gap = size && size.h < 760 ? 12 : 16;
   // While arranging, a wall taller than the screen is squeezed to fit, so every widget can be reached without scrolling.
-  const rows = editing ? Math.max(ROWS, ...layout.map(w => w.y + w.h)) : ROWS;
+  const rows = rowsShown(layout, editing);
   const rowHeight = size ? Math.max(editing ? 16 : 40, Math.floor(((size.h - gap * (rows - 1)) / rows) * 10) / 10) : 60;
   return (
     <main className={`wl-board${editing ? ' editing' : ''}`} ref={ref}>

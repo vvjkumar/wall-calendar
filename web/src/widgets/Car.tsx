@@ -17,7 +17,7 @@ export function CarWidget({ widget }: { widget: Widget }) {
       {!cars ? <div className="wl-empty">{stale ? 'Cannot reach Homeboard.' : 'Loading…'}</div>
         : !cars.connected ? <div className="wl-empty"><button className="btn secondary sm" type="button" onClick={() => go('/setup')}>Connect your Tesla</button></div>
         : !cars.cars.length ? <div className="wl-empty">Waiting for the first reading from TeslaMate.</div>
-        : !car ? <div className="wl-empty">Choose a car: tap the layout button at the top.</div>
+        : !car ? <div className="wl-empty">Choose a car: tap + at the top, then Layout.</div>
         : (
           <>
             <div className="car-row">
